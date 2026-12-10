@@ -12,8 +12,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   generation (`orchard 0.17.0-pre.0`, `zcash_protocol 0.12.0-pre.0`,
   `zcash_keys 0.18.0-pre.0`, `zcash_primitives 0.32.0-pre.0`) and on
   librustzcash `main` for `zcash_client_backend`, `zcash_client_sqlite` and
-  `pczt`, which have no release of that generation. A client repeats the
-  workspace root's `[patch.crates-io]` entries. See
+  `pczt`, which have no release of that generation. A client of either backend
+  repeats the workspace root's `[patch.crates-io]` entries. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
 - LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
   version 7 PCZT, which has no shared shielded sighash. Voting builds version 6

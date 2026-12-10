@@ -63,8 +63,11 @@ zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9c
 #    0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
 #    releases with the `lrz` requirements moved to the pre-releases; the Zakura backend of each
 #    is the published code. `zakura-wallet-lib` names `zakura-client-backend`,
-#    `zakura-client-sqlite` and `zakura-pczt` by path, so the default backend takes those three
-#    from the same revision, which holds their published 0.1.0-rc9.6 and 0.1.0-rc9 sources.
+#    `zakura-client-sqlite` and `zakura-pczt` by path, so the default backend takes those three,
+#    and `zakura-filters`, `zakura-one-time-ivk` and `zakura-pir-protocol` behind them, from the
+#    same revision. Their sources are those of the published releases; the `zakura-pczt`
+#    manifest there lacks three unused optional dependencies of the published 0.1.0-rc9. A
+#    consumer of the default backend therefore repeats these entries too.
 voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "60cafc3137db6a2fa527aa1e491cdc27c37ac15d" }
 voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "60cafc3137db6a2fa527aa1e491cdc27c37ac15d" }
 zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "38d3d9ddf02c07377c183b6446b9bc29e8e8dff3" }

@@ -23,8 +23,11 @@ lockfile, rather than relying on the `zcash_voting` version alone.
 
 ## LRZ backend
 
-The `lrz` backend now requires the stable upstream wallet releases instead of
-accepting their pre-releases:
+Release 5.3.0 requires the stable upstream wallet releases for the `lrz`
+backend, instead of accepting their pre-releases. This branch replaces that
+table with the one in
+[LRZ backend on the NU8 pre-releases](#lrz-backend-on-the-nu8-pre-releases).
+The table of release 5.3.0:
 
 | Dependency | Version |
 | --- | --- |
@@ -80,6 +83,18 @@ into its own workspace root, with the same revisions, and add its own entry for
 `zcash_voting`. A client that already patches the librustzcash crates must use
 the same librustzcash revision for all of them. Do not mix registry and Git
 instances of the wallet types.
+
+The root patches name only the librustzcash crates that this workspace names.
+`zcash_address`, `zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`,
+`zip321`, `equihash` and `f4jumble` follow them by path. A client that names
+one of those crates itself adds a patch entry for it, at the same revision.
+
+A client of the default Zakura backend needs the entries too. `zakura-wallet-lib`
+names `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path,
+so `Cargo.lock` records them, and `zakura-filters`, `zakura-one-time-ivk` and
+`zakura-pir-protocol` behind them, at the patched revision. Their sources are
+those of the published releases. Without the patch, Cargo drops those lock
+entries and resolves newer Zakura releases that do not build together.
 
 Source changes a client can see:
 
