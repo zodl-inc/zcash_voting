@@ -820,7 +820,19 @@ pub fn extract_pczt_sighash(pczt_bytes: &[u8]) -> Result<[u8; 32], VotingError> 
     let signer = pczt::roles::signer::Signer::new(pczt).map_err(|e| VotingError::Internal {
         message: format!("Failed to create Signer from PCZT: {:?}", e),
     })?;
-    Ok(signer.shielded_sighash())
+    #[cfg(feature = "zakura")]
+    let sighash = signer.shielded_sighash();
+    // The LRZ signer has one shared shielded sighash for version 5 and version 6
+    // transactions only; a version 7 transaction signs each action over its own digest.
+    // Voting builds its PCZTs on the fixed version 6 signing profile, so only a PCZT
+    // that this crate did not build can fail here.
+    #[cfg(feature = "lrz")]
+    let sighash = signer
+        .shielded_sighash()
+        .map_err(|e| VotingError::InvalidInput {
+            message: format!("PCZT has no shared shielded sighash: {:?}", e),
+        })?;
+    Ok(sighash)
 }
 
 /// Locate the persisted governance action bound to `expected_rk`.

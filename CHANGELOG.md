@@ -6,6 +6,23 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Unreleased
 
+### Changed
+
+- LRZ clients: the `lrz` backend is built on the librustzcash NU8 pre-release
+  generation (`orchard 0.17.0-pre.0`, `zcash_protocol 0.12.0-pre.0`,
+  `zcash_keys 0.18.0-pre.0`, `zcash_primitives 0.32.0-pre.0`) and on
+  librustzcash `main` for `zcash_client_backend`, `zcash_client_sqlite` and
+  `pczt`, which have no release of that generation. A client repeats the
+  workspace root's `[patch.crates-io]` entries. See
+  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
+- LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
+  version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
+  PCZTs, so its own PCZTs are not affected.
+- NU8 is not active on LRZ regtest, and a snapshot on the NU8 branch is refused
+  for voting.
+- The package version stays `5.3.0`. The default Zakura backend, the circuits,
+  the wire formats and the voting-sidecar schema are unchanged.
+
 ## v5.3.0
 
 Version 5.3.0 moves the wallet facade from `zakura-wallet-lib 0.1.0-rc9.2` to

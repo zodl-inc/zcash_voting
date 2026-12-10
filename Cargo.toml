@@ -22,7 +22,7 @@ voting-crypto-deps = { version = "=0.4.0", default-features = false }
 # Zakura 4.0 publishes protocol as `zakura-protocol` with lib name `zcash_protocol`.
 # Packages select one of these through the `zakura` / `lrz` features.
 zcash_protocol = { version = "=4.0.0", package = "zakura-protocol", default-features = false }
-lrz_zcash_protocol = { version = "0.11", package = "zcash_protocol" }
+lrz_zcash_protocol = { version = "=0.12.0-pre.0", package = "zcash_protocol" }
 
 [profile.test.package.imt-tree]
 opt-level = 3
@@ -43,3 +43,28 @@ split-debuginfo = "unpacked"
 
 [profile.dev.package."*"]
 debug = false
+
+# The `lrz` backend is built on the librustzcash NU8 pre-release generation (orchard
+# 0.17.0-pre.0, zcash_protocol 0.12.0-pre.0). Two groups of crates are not on crates.io in a
+# form that builds on it. A consumer of the `lrz` backend repeats every entry below in its own
+# workspace root, because Cargo does not apply a dependency's patches.
+[patch.crates-io]
+# 1. `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release of that
+#    generation: librustzcash `main` still carries their 0.25.0, 0.23.0 and 0.10.0 version
+#    numbers. They depend on the other librustzcash crates by path, so every librustzcash crate
+#    this workspace names comes from the same revision of `main`.
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+# 2. The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
+#    0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
+#    releases with the `lrz` requirements moved to the pre-releases; the Zakura backend of each
+#    is the published code. `zakura-wallet-lib` names `zakura-client-backend`,
+#    `zakura-client-sqlite` and `zakura-pczt` by path, so the default backend takes those three
+#    from the same revision, which holds their published 0.1.0-rc9.6 and 0.1.0-rc9 sources.
+voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "60cafc3137db6a2fa527aa1e491cdc27c37ac15d" }
+voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "60cafc3137db6a2fa527aa1e491cdc27c37ac15d" }
+zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "38d3d9ddf02c07377c183b6446b9bc29e8e8dff3" }

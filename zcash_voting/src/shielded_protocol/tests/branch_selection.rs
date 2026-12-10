@@ -2,6 +2,22 @@
 
 use super::super::*;
 
+#[cfg(feature = "lrz")]
+#[test]
+fn nu8_is_inactive_on_regtest_and_refused_for_voting() {
+    use crate::backend::zcash_protocol::consensus::{NetworkUpgrade, Parameters};
+    use crate::types::Network;
+
+    assert_eq!(
+        Network::Regtest.activation_height(NetworkUpgrade::Nu8),
+        None
+    );
+    assert!(matches!(
+        VotingShieldedProtocol::for_branch_id(BranchId::Nu8),
+        Err(VotingError::InvalidInput { .. })
+    ));
+}
+
 #[test]
 fn accepts_nu6_3_and_nu7_ironwood_branches() {
     for branch_id in [BranchId::Nu6_3, BranchId::Nu7] {

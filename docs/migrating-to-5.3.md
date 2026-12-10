@@ -45,6 +45,52 @@ example `zcash_primitives` replaced the `TxDigests` struct with an enum and
 replaced the free `sighash::signature_hash` function with a method on
 precomputed sighash data. Consult the upstream changelogs for the full list.
 
+### LRZ backend on the NU8 pre-releases
+
+This branch moves the `lrz` backend from the stable releases in the table above
+to the librustzcash NU8 pre-release generation. The package version stays
+`5.3.0`, so a client selects the branch with a `[patch.crates-io]` entry for
+`zcash_voting`.
+
+| Dependency | Version | Source |
+| --- | --- | --- |
+| orchard | =0.17.0-pre.0 | crates.io |
+| zcash_protocol | =0.12.0-pre.0 | librustzcash `main` |
+| zcash_keys | =0.18.0-pre.0 | librustzcash `main` |
+| zcash_primitives | =0.32.0-pre.0 | librustzcash `main` |
+| zcash_client_backend | 0.25 | librustzcash `main` |
+| zcash_client_sqlite | 0.23 | librustzcash `main` |
+| pczt | 0.10 | librustzcash `main` |
+| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
+| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
+| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, branch `feature/librustzcash-nu8-pre` |
+
+`zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release built
+on orchard 0.17.0-pre.0, and librustzcash `main` still carries their released
+version numbers. Every librustzcash crate therefore comes from one revision of
+`main`, `15e2d9cbcd865dfd14b7b76c5256d70e565afbcc`. The published
+`voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib` releases require
+orchard 0.16 for the `lrz` backend; the two branches hold the same releases
+with the `lrz` requirements moved. The three verification-key fingerprints of
+`voting-circuits` are unchanged.
+
+Cargo does not apply the patches of a dependency. A client must copy every
+entry of the `[patch.crates-io]` section in this workspace's root `Cargo.toml`
+into its own workspace root, with the same revisions, and add its own entry for
+`zcash_voting`. A client that already patches the librustzcash crates must use
+the same librustzcash revision for all of them. Do not mix registry and Git
+instances of the wallet types.
+
+Source changes a client can see:
+
+- `UnifiedSpendingKey::orchard` returns an `Option` in this librustzcash
+  revision.
+- `extract_pczt_sighash` returns `VotingError::InvalidInput` for a version 7
+  PCZT. A version 7 transaction signs each action over its own digest and has
+  no shared shielded sighash. Voting keeps the fixed version 6 signing profile.
+- `NetworkUpgrade::Nu8` exists. It has no activation height on regtest in this
+  crate, and a voting snapshot on the NU8 branch is refused.
+
 ## Zakura backend
 
 The default backend now requires these Zakura wallet releases:
