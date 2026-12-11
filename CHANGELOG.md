@@ -18,8 +18,9 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 - LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
   version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
   PCZTs, so its own PCZTs are not affected.
-- NU8 is not active on LRZ regtest, and a snapshot on the NU8 branch is refused
-  for voting.
+- LRZ clients: a voting snapshot on the NU8 branch is accepted as an Ironwood
+  snapshot, like one on NU6.3 or NU7. The delegation transaction keeps its
+  fixed version 6 / NU6.3 signing profile. NU8 is not active on LRZ regtest.
 - The package version stays `5.3.0`. The default Zakura backend, the circuits,
   the wire formats and the voting-sidecar schema are unchanged.
 

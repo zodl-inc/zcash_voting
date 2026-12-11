@@ -104,7 +104,9 @@ Source changes a client can see:
   PCZT. A version 7 transaction signs each action over its own digest and has
   no shared shielded sighash. Voting keeps the fixed version 6 signing profile.
 - `NetworkUpgrade::Nu8` exists. It has no activation height on regtest in this
-  crate, and a voting snapshot on the NU8 branch is refused.
+  crate. A voting snapshot on the NU8 branch is accepted as an Ironwood
+  snapshot, and the delegation transaction keeps its version 6 / NU6.3 signing
+  profile. The default Zakura backend pins releases that do not know NU8.
 
 ## Zakura backend
 

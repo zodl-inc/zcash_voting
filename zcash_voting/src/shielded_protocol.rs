@@ -13,7 +13,7 @@ pub(crate) enum VotingShieldedProtocol {
 
 impl VotingShieldedProtocol {
     pub(crate) fn for_branch_id(branch_id: BranchId) -> Result<Self, VotingError> {
-        if matches!(branch_id, BranchId::Nu6_3 | BranchId::Nu7) {
+        if Self::is_ironwood_branch(branch_id) {
             return Ok(Self::Ironwood);
         }
 
@@ -21,6 +21,20 @@ impl VotingShieldedProtocol {
             message: "zcash voting only supports Ironwood / NU6.3 or later shielded voting notes"
                 .to_string(),
         })
+    }
+
+    /// Whether a snapshot on `branch_id` holds Ironwood voting notes.
+    ///
+    /// NU8 does not change the Ironwood notes, nullifiers or keys, so a snapshot on the NU8
+    /// branch is an Ironwood snapshot like one on NU6.3 or NU7. The delegation transaction does
+    /// not follow the snapshot branch: it keeps its fixed version 6 / NU6.3 signing profile.
+    /// The Zakura releases this crate pins do not know the NU8 branch.
+    fn is_ironwood_branch(branch_id: BranchId) -> bool {
+        #[cfg(feature = "lrz")]
+        if branch_id == BranchId::Nu8 {
+            return true;
+        }
+        matches!(branch_id, BranchId::Nu6_3 | BranchId::Nu7)
     }
 
     pub(crate) fn for_height<P: Parameters>(
