@@ -9,7 +9,7 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 ### Changed
 
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 pre-release
-  generation (`orchard 0.17.0-pre.0`, `zcash_protocol 0.12.0-pre.0`,
+  generation (`orchard 0.17.0-pre.0`, `zcash_protocol 0.12.0-pre.1`,
   `zcash_keys 0.18.0-pre.0`, `zcash_primitives 0.32.0-pre.0`) and on
   librustzcash `main` for `zcash_client_backend`, `zcash_client_sqlite` and
   `pczt`, which have no release of that generation. A client of either backend
