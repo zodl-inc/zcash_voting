@@ -59,8 +59,8 @@ to the librustzcash NU8 pre-release generation. The package version stays
 | --- | --- | --- |
 | orchard | =0.17.0-pre.0 | crates.io |
 | zcash_protocol | =0.12.0-pre.1 | librustzcash `main` |
-| zcash_keys | =0.18.0-pre.0 | librustzcash `main` |
-| zcash_primitives | =0.32.0-pre.0 | librustzcash `main` |
+| zcash_keys | =0.18.0-pre.1 | librustzcash `main` |
+| zcash_primitives | =0.32.0-pre.1 | librustzcash `main` |
 | zcash_client_backend | 0.25 | librustzcash `main` |
 | zcash_client_sqlite | 0.23 | librustzcash `main` |
 | pczt | 0.10 | librustzcash `main` |
@@ -71,7 +71,7 @@ to the librustzcash NU8 pre-release generation. The package version stays
 `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release built
 on orchard 0.17.0-pre.0, and librustzcash `main` still carries their released
 version numbers. Every librustzcash crate therefore comes from one revision of
-`main`, `5cb957bc6fef32b598d94a0736d990c6788935c6`. The published
+`main`, `e7a3eb012edcce3368ea7e6970ae9751a641ec44`. The published
 `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib` releases require
 orchard 0.16 for the `lrz` backend; the two branches hold the same releases
 with the `lrz` requirements moved. The three verification-key fingerprints of

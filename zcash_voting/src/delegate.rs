@@ -2379,13 +2379,11 @@ pub(crate) fn observe_spend_auth_signature(
 /// The output preserves signing-relevant transaction data while removing
 /// witness and wallet-proprietary metadata before QR or hardware transport.
 fn redact_delegation_pczt_for_signer(pczt_bytes: &[u8]) -> Result<Vec<u8>, VotingError> {
-    use pczt::roles::redactor::Redactor;
-
     let pczt = pczt::Pczt::parse(pczt_bytes).map_err(|e| VotingError::InvalidInput {
         message: format!("parse PCZT failed: {e:?}"),
     })?;
 
-    let redactor = Redactor::new(pczt)
+    let redactor = crate::backend::pczt_redactor(pczt)?
         .redact_global_with(|mut r| r.redact_proprietary("zcash_client_backend:proposal_info"))
         .redact_orchard_with(redact_orchard_like_bundle_for_signer);
 
@@ -3574,7 +3572,7 @@ mod tests {
 
     fn ironwood_spend_witnesses_present(pczt: &pczt::Pczt) -> Vec<bool> {
         let mut witnesses = Vec::new();
-        pczt::roles::updater::Updater::new(pczt.clone())
+        crate::backend::pczt_updater(pczt.clone())
             .update_ironwood_with(|updater| {
                 witnesses = updater
                     .bundle()
@@ -3589,7 +3587,7 @@ mod tests {
     }
 
     fn pczt_with_ironwood_output_info(pczt: &pczt::Pczt) -> pczt::Pczt {
-        pczt::roles::updater::Updater::new(pczt.clone())
+        crate::backend::pczt_updater(pczt.clone())
             .update_ironwood_with(|mut updater| {
                 for index in 0..updater.bundle().actions().len() {
                     updater.update_action_with(index, |mut action| {

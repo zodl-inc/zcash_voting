@@ -2,7 +2,7 @@
 use super::*;
 use crate::action::{
     orchard::note::NoteVersion,
-    pczt::{orchard::EncCiphertext, roles::redactor::Redactor, Pczt},
+    pczt::{orchard::EncCiphertext, Pczt},
 };
 
 pub(super) fn request(
@@ -72,7 +72,7 @@ fn persisted_display_memo(pczt_bytes: &[u8], action_index: usize) -> Result<Stri
     let pczt = Pczt::parse(pczt_bytes).map_err(|error| VotingError::Internal {
         message: format!("failed to parse persisted delegation PCZT: {error:?}"),
     })?;
-    let pczt = Redactor::new(pczt)
+    let pczt = crate::backend::pczt_redactor(pczt)?
         .redact_ironwood_with(|mut bundle| {
             bundle.redact_action(action_index, |mut action| {
                 action.replace_enc_ciphertext_with_decrypted_memo_plaintext(NoteVersion::V3);

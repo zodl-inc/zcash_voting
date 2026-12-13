@@ -707,6 +707,7 @@ pub(crate) fn build_governance_pczt(
 
         // The snapshot branch only selects note eligibility above. TX1 signs
         // under the fixed profile that vote-chain verifiers reconstruct.
+        #[cfg(feature = "zakura")]
         let parts = PcztParts {
             params: consensus_network,
             version: TxVersion::suggested_for_branch(TX1_CONSENSUS_BRANCH_ID),
@@ -720,11 +721,25 @@ pub(crate) fn build_governance_pczt(
             orchard: orchard_bundle,
             ironwood: ironwood_bundle,
         };
-        let pczt = pczt::roles::creator::Creator::build_from_parts(parts).ok_or_else(|| {
-            VotingError::Internal {
-                message: "Creator::build_from_parts returned None (incompatible tx version)"
-                    .to_string(),
-            }
+        #[cfg(feature = "lrz")]
+        let parts = PcztParts::from_parts(
+            consensus_network,
+            TxVersion::suggested_for_branch(TX1_CONSENSUS_BRANCH_ID),
+            TX1_CONSENSUS_BRANCH_ID,
+            0,                        // lock_time, as for the Zakura backend above
+            BlockHeight::from_u32(0), // no expiry (never broadcast)
+            None,                     // transparent
+            None,                     // sapling
+            orchard_bundle,
+            ironwood_bundle,
+        );
+        #[cfg(feature = "zakura")]
+        let created = pczt::roles::creator::Creator::build_from_parts(parts)
+            .ok_or("returned None (incompatible tx version)");
+        #[cfg(feature = "lrz")]
+        let created = pczt::roles::creator::Creator::build_from_parts(parts);
+        let pczt = created.map_err(|e| VotingError::Internal {
+            message: format!("Creator::build_from_parts failed: {:?}", e),
         })?;
 
         // Run IO Finalizer so the Signer (Keystone) can compute the sighash.
@@ -1213,10 +1228,16 @@ mod tests {
             *pczt.global().consensus_branch_id(),
             u32::from(BranchId::Nu6_3)
         );
-        assert_eq!(
-            pczt::common::determine_lock_time(pczt.global(), pczt.transparent().inputs()),
-            Some(0)
+        #[cfg(feature = "zakura")]
+        let lock_time =
+            pczt::common::determine_lock_time(pczt.global(), pczt.transparent().inputs());
+        #[cfg(feature = "lrz")]
+        let lock_time = pczt::common::determine_lock_time(
+            pczt.global(),
+            pczt.transparent().inputs(),
+            pczt.transparent().pq_inputs(),
         );
+        assert_eq!(lock_time, Some(0));
         assert_eq!(*pczt.global().expiry_height(), 0);
         assert!(pczt.transparent().inputs().is_empty());
         assert!(pczt.transparent().outputs().is_empty());
