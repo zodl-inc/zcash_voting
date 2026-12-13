@@ -3346,7 +3346,7 @@ dependencies = [
 [[package]]
 name = "voting-circuits"
 version = "0.14.0"
-source = "git+https://github.com/zodl-inc/voting-circuits?rev=14cdd288e883408647df34d68ea773d39e116664#14cdd288e883408647df34d68ea773d39e116664"
+source = "git+https://github.com/zodl-inc/voting-circuits?rev=37095fe6cbddab8c852fba11551e635c4eeab21e#37095fe6cbddab8c852fba11551e635c4eeab21e"
 dependencies = [
  "blake2b_simd",
  "itertools",
@@ -3357,7 +3357,7 @@ dependencies = [
 [[package]]
 name = "voting-crypto-deps"
 version = "0.4.0"
-source = "git+https://github.com/zodl-inc/voting-circuits?rev=14cdd288e883408647df34d68ea773d39e116664#14cdd288e883408647df34d68ea773d39e116664"
+source = "git+https://github.com/zodl-inc/voting-circuits?rev=37095fe6cbddab8c852fba11551e635c4eeab21e#37095fe6cbddab8c852fba11551e635c4eeab21e"
 dependencies = [
  "halo2_gadgets",
  "halo2_poseidon",
@@ -4648,6 +4648,7 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
 [[package]]
 name = "zpq-blake2-160"
 version = "0.4.0-rc.2"

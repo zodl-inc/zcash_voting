@@ -68,6 +68,6 @@ zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "e7a3eb0
 #    same revision. Their sources are those of the published releases; the `zakura-pczt`
 #    manifest there lacks three unused optional dependencies of the published 0.1.0-rc9. A
 #    consumer of the default backend therefore repeats these entries too.
-voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "14cdd288e883408647df34d68ea773d39e116664" }
-voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "14cdd288e883408647df34d68ea773d39e116664" }
+voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "37095fe6cbddab8c852fba11551e635c4eeab21e" }
+voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "37095fe6cbddab8c852fba11551e635c4eeab21e" }
 zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "6db36418d1043cfac1538d7675647ca29099df55" }
