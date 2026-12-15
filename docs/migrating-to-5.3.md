@@ -51,16 +51,16 @@ precomputed sighash data. Consult the upstream changelogs for the full list.
 ### LRZ backend on the NU8 pre-releases
 
 This branch moves the `lrz` backend from the stable releases in the table above
-to the librustzcash NU8 pre-release generation. The package version stays
+to the librustzcash NU8 generation. The package version stays
 `5.3.0`, so a client selects the branch with a `[patch.crates-io]` entry for
 `zcash_voting`.
 
 | Dependency | Version | Source |
 | --- | --- | --- |
-| orchard | =0.17.0-pre.0 | crates.io |
-| zcash_protocol | =0.12.0-pre.1 | librustzcash `main` |
-| zcash_keys | =0.18.0-pre.1 | librustzcash `main` |
-| zcash_primitives | =0.32.0-pre.1 | librustzcash `main` |
+| orchard | 0.17 | crates.io |
+| zcash_protocol | 0.12 | librustzcash `main` |
+| zcash_keys | 0.18 | librustzcash `main` |
+| zcash_primitives | 0.32 | librustzcash `main` |
 | zcash_client_backend | 0.25 | librustzcash `main` |
 | zcash_client_sqlite | 0.23 | librustzcash `main` |
 | pczt | 0.10 | librustzcash `main` |
@@ -68,10 +68,14 @@ to the librustzcash NU8 pre-release generation. The package version stays
 | voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
 | zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, branch `feature/librustzcash-nu8-pre` |
 
-`zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release built
-on orchard 0.17.0-pre.0, and librustzcash `main` still carries their released
-version numbers. Every librustzcash crate therefore comes from one revision of
-`main`, `d067be10aa638488749d715bc5d09df71a4dd7d3`. The published
+`zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` are released
+at these versions, but `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
+have no release built on them, and librustzcash `main` still carries their
+released version numbers. Every librustzcash crate therefore comes from one
+revision of `main`, `46dd0a784fa718b42dab5394b3ec5c16f2e11017`. The
+requirements are carets on the released versions, so the patch entries for the
+released crates apply now and can be dropped when the other three are
+released. The published
 `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib` releases require
 orchard 0.16 for the `lrz` backend; the two branches hold the same releases
 with the `lrz` requirements moved. The three verification-key fingerprints of

@@ -8,13 +8,32 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ### Changed
 
-- LRZ clients: the `lrz` backend is built on the librustzcash NU8 pre-release
-  generation (`orchard 0.17.0-pre.0`, `zcash_protocol 0.12.0-pre.1`,
-  `zcash_keys 0.18.0-pre.1`, `zcash_primitives 0.32.0-pre.1`) and on
-  librustzcash `main` for `zcash_client_backend`, `zcash_client_sqlite` and
-  `pczt`, which have no release of that generation. A client of either backend
-  repeats the workspace root's `[patch.crates-io]` entries. See
+- LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
+  generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
+  `zcash_primitives 0.32`), required with carets on the released versions
+  instead of `=` pins on the pre-releases, and on librustzcash `main` at
+  `46dd0a78` for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
+  which have no release of that generation. A client of either backend
+  repeats the workspace root's `[patch.crates-io]` entries, now at
+  `46dd0a78` and at the `voting-circuits` and `zakura-wallet-libraries`
+  commits built on it. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
+- LRZ clients: the librustzcash crates at `46dd0a78` change behaviour that
+  voting and a client sharing their types see:
+  - decoding a Bech32 or Bech32m address, viewing key or extended key with
+    nonzero or more than 4 trailing padding bits now fails. Voting decodes the
+    UFVK of each selected note when it builds the delegation, so a wallet that
+    stored such a UFVK now gets `VotingError::Internal` there;
+  - a Unified Full Viewing Key of any revision, or a Revision 0 Unified
+    Incoming Viewing Key, that holds an item of typecode `0x04` now decodes,
+    keeping that item as unknown; it was refused before. Voting uses only the
+    Orchard item of the UFVK, so such a key now votes with its Orchard notes;
+  - the wallet APIs of `zcash_client_backend` that name a transparent receiver
+    take or return `zcash_keys::address::TransparentReceiver` instead of
+    `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
+    spend, an output paying one of the wallet's post-quantum P2SH receivers.
+    Opening a wallet database applies the new `pq_transparent_coins`
+    migration.
 - LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
   version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
   PCZTs, so its own PCZTs are not affected.
