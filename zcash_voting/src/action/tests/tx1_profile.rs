@@ -34,3 +34,45 @@ fn test_build_governance_pczt_signs_nu7_snapshot_under_tx1_profile() {
     assert_eq!(pczt.ironwood().actions().len(), 1);
     crate::tx1::validate_tx1_effects(&result.tx1_effects).unwrap();
 }
+
+/// A snapshot on the NU8 branch is signed under the same fixed profile: the delegation
+/// transaction does not follow the snapshot branch.
+#[cfg(feature = "lrz")]
+#[test]
+fn test_build_governance_pczt_signs_nu8_snapshot_under_tx1_profile() {
+    use crate::backend::zcash_protocol::consensus::{NetworkUpgrade, Parameters};
+
+    let notes = [mock_note()];
+    let mut params = mock_params();
+    params.snapshot_height = u64::from(u32::from(
+        VotingNetwork::Testnet
+            .activation_height(NetworkUpgrade::Nu8)
+            .expect("Testnet activates NU8"),
+    ));
+
+    let result = build_governance_pczt(
+        &notes,
+        &params,
+        VotingNetwork::Testnet,
+        &mock_fvk_bytes(),
+        &mock_hotkey_address(),
+        u32::from(BranchId::Nu8),
+        VotingNetwork::Testnet.network_type().coin_type(),
+        &MOCK_SEED_FP,
+        MOCK_ACCOUNT,
+        "Test Round",
+        &sample_padded_note_secrets(notes.len()).unwrap(),
+        None,
+        false,
+    )
+    .unwrap();
+
+    let pczt = pczt::Pczt::parse(&result.pczt_bytes).unwrap();
+    assert_eq!(*pczt.global().tx_version(), 6);
+    assert_eq!(
+        *pczt.global().consensus_branch_id(),
+        u32::from(BranchId::Nu6_3)
+    );
+    assert_eq!(pczt.ironwood().actions().len(), 1);
+    crate::tx1::validate_tx1_effects(&result.tx1_effects).unwrap();
+}

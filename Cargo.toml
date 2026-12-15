@@ -43,3 +43,21 @@ split-debuginfo = "unpacked"
 
 [profile.dev.package."*"]
 debug = false
+
+# The `lrz` backend builds on the librustzcash NU8 backport. A consumer of the `lrz` backend
+# repeats these entries in its own workspace root, because Cargo does not apply a dependency's
+# patches.
+[patch.crates-io]
+equihash = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+f4jumble = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_address = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_encoding = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_pool_migration = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zcash_transparent = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }
+zip321 = { git = "https://github.com/zcash/librustzcash", rev = "39f34953b88c54302d71ee3a1aae5140a28f3bdd" }

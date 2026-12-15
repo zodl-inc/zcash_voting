@@ -13,14 +13,19 @@ pub(crate) enum VotingShieldedProtocol {
 
 impl VotingShieldedProtocol {
     pub(crate) fn for_branch_id(branch_id: BranchId) -> Result<Self, VotingError> {
-        if matches!(branch_id, BranchId::Nu6_3 | BranchId::Nu7) {
-            return Ok(Self::Ironwood);
+        match branch_id {
+            BranchId::Nu6_3 | BranchId::Nu7 => Ok(Self::Ironwood),
+            // NU8 does not change the Ironwood notes, nullifiers or keys, so a snapshot on the
+            // NU8 branch is an Ironwood snapshot. The Zakura releases this crate pins do not
+            // know the NU8 branch.
+            #[cfg(feature = "lrz")]
+            BranchId::Nu8 => Ok(Self::Ironwood),
+            _ => Err(VotingError::InvalidInput {
+                message:
+                    "zcash voting only supports Ironwood / NU6.3 or later shielded voting notes"
+                        .to_string(),
+            }),
         }
-
-        Err(VotingError::InvalidInput {
-            message: "zcash voting only supports Ironwood / NU6.3 or later shielded voting notes"
-                .to_string(),
-        })
     }
 
     pub(crate) fn for_height<P: Parameters>(
