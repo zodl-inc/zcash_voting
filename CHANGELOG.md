@@ -6,6 +6,14 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Unreleased
 
+- LRZ clients: with the `lrz` backend, a voting snapshot on the NU8 branch
+  (`BranchId::Nu8`, `0x42E1_3092`) is accepted as an Ironwood snapshot, like
+  one on NU6.3 or NU7. The delegation transaction keeps its fixed version 6 /
+  NU6.3 signing profile. Regtest does not activate NU8. The workspace
+  `[patch.crates-io]` section points the librustzcash crates at the NU8
+  backport; a consumer of the `lrz` backend repeats those entries in its own
+  workspace root. The Zakura backend is unchanged.
+
 ## v5.3.0
 
 Version 5.3.0 moves the wallet facade from `zakura-wallet-lib 0.1.0-rc9.2` to
