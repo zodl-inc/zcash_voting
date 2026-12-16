@@ -12,10 +12,10 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
   `zcash_primitives 0.32`), required with carets on the released versions
   instead of `=` pins on the pre-releases, and on librustzcash `main` at
-  `3479db43` for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
+  `794d6269` for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
   which have no release of that generation. A client of either backend
   repeats the workspace root's `[patch.crates-io]` entries, now at
-  `3479db43` and at the `voting-circuits` and `zakura-wallet-libraries`
+  `794d6269` and at the `voting-circuits` and `zakura-wallet-libraries`
   commits built on it. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
 - LRZ clients: the librustzcash crates at `46dd0a78` change behaviour that

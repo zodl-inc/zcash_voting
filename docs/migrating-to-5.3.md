@@ -72,7 +72,7 @@ to the librustzcash NU8 generation. The package version stays
 at these versions, but `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
 have no release built on them, and librustzcash `main` still carries their
 released version numbers. Every librustzcash crate therefore comes from one
-revision of `main`, `3479db432b4bf51a87d0d73c426c8963d82f7418`. The
+revision of `main`, `794d6269c812870759240d6d3b0f301a5c6ec52e`. The
 requirements are carets on the released versions, so the patch entries for the
 released crates apply now and can be dropped when the other three are
 released. The published
