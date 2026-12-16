@@ -97,6 +97,9 @@ fn keystone_request_rejects_unrecoverable_persisted_memo() {
         .redact_ironwood_with(|mut bundle| {
             bundle.redact_action(original.action_index as usize, |mut action| {
                 action.clear_output_recipient();
+                // A Signer refuses a `user_address` on an output without a recipient
+                // (ZIP 374), so the address goes with the recipient it names.
+                action.clear_output_user_address();
             });
         })
         .finish()
