@@ -72,7 +72,7 @@ to the librustzcash NU8 generation. The package version stays
 at these versions, but `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
 have no release built on them, and librustzcash `main` still carries their
 released version numbers. Every librustzcash crate therefore comes from one
-revision of `main`, `46dd0a784fa718b42dab5394b3ec5c16f2e11017`. The
+revision of `main`, `766afb2ba53afced274fb2a223bdb61fdc9a5671`. The
 requirements are carets on the released versions, so the patch entries for the
 released crates apply now and can be dropped when the other three are
 released. The published
@@ -107,6 +107,11 @@ Source changes a client can see:
 - `extract_pczt_sighash` returns `VotingError::InvalidInput` for a version 7
   PCZT. A version 7 transaction signs each action over its own digest and has
   no shared shielded sighash. Voting keeps the fixed version 6 signing profile.
+- `extract_pczt_sighash` checks the `user_address` of each output against the
+  network that the PCZT's `coin_type` names (testnet for coin type 1, which
+  regtest shares), and returns `VotingError::Internal` for a PCZT whose
+  `coin_type` names no network or with an output whose `user_address` does not
+  match. Voting's own PCZTs pass.
 - `NetworkUpgrade::Nu8` exists. It has no activation height on regtest in this
   crate. A voting snapshot on the NU8 branch is accepted as an Ironwood
   snapshot, and the delegation transaction keeps its version 6 / NU6.3 signing

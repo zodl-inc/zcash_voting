@@ -832,7 +832,27 @@ pub fn extract_pczt_sighash(pczt_bytes: &[u8]) -> Result<[u8; 32], VotingError> 
     let pczt = pczt::Pczt::parse(pczt_bytes).map_err(|e| VotingError::Internal {
         message: format!("Failed to parse PCZT: {:?}", e),
     })?;
-    let signer = pczt::roles::signer::Signer::new(pczt).map_err(|e| VotingError::Internal {
+    // The LRZ signer checks each output's `user_address` against a network. Voting encodes
+    // the hotkey's address with the parameters of the PCZT's coin type (regtest uses the
+    // testnet ones, see `consensus_network_for_voting_network`), so that coin type names it.
+    #[cfg(feature = "lrz")]
+    let network = {
+        use zcash_protocol::consensus::NetworkType;
+        let coin_type = *pczt.global().coin_type();
+        [NetworkType::Main, NetworkType::Test]
+            .into_iter()
+            .find(|network| network.coin_type() == coin_type)
+            .ok_or_else(|| VotingError::Internal {
+                message: format!(
+                    "Failed to create Signer from PCZT: unknown coin_type {coin_type}"
+                ),
+            })?
+    };
+    #[cfg(feature = "zakura")]
+    let signer = pczt::roles::signer::Signer::new(pczt);
+    #[cfg(feature = "lrz")]
+    let signer = pczt::roles::signer::Signer::new(pczt, network);
+    let signer = signer.map_err(|e| VotingError::Internal {
         message: format!("Failed to create Signer from PCZT: {:?}", e),
     })?;
     #[cfg(feature = "zakura")]
