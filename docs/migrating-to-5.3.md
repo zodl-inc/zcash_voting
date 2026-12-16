@@ -58,21 +58,22 @@ to the librustzcash NU8 generation. The package version stays
 | Dependency | Version | Source |
 | --- | --- | --- |
 | orchard | 0.17 | crates.io |
-| zcash_protocol | 0.12 | librustzcash `main` |
-| zcash_keys | 0.18 | librustzcash `main` |
-| zcash_primitives | 0.32 | librustzcash `main` |
-| zcash_client_backend | 0.25 | librustzcash `main` |
-| zcash_client_sqlite | 0.23 | librustzcash `main` |
-| pczt | 0.10 | librustzcash `main` |
+| zcash_protocol | 0.12 | librustzcash `794d6269` |
+| zcash_keys | 0.18 | librustzcash `794d6269` |
+| zcash_primitives | 0.32 | librustzcash `794d6269` |
+| zcash_client_backend | 0.25 | librustzcash `794d6269` |
+| zcash_client_sqlite | 0.23 | librustzcash `794d6269` |
+| pczt | 0.10 | librustzcash `794d6269` |
 | voting-circuits | 0.14.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
 | voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
 | zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, branch `feature/librustzcash-nu8-pre` |
 
 `zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` are released
 at these versions, but `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
-have no release built on them, and librustzcash `main` still carries their
-released version numbers. Every librustzcash crate therefore comes from one
-revision of `main`, `794d6269c812870759240d6d3b0f301a5c6ec52e`. The
+have no release built on them, and librustzcash `794d6269c812870759240d6d3b0f301a5c6ec52e`
+(the head of the `nu8-optimistic` branch, which builds on `main`) still carries
+their released version numbers. Every librustzcash crate therefore comes from
+that one revision. The
 requirements are carets on the released versions, so the patch entries for the
 released crates apply now and can be dropped when the other three are
 released. The published

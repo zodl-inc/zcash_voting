@@ -50,9 +50,10 @@ debug = false
 # below in its own workspace root, because Cargo does not apply a dependency's patches.
 [patch.crates-io]
 # 1. `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release of that
-#    generation: librustzcash `main` still carries their 0.25.0, 0.23.0 and 0.10.0 version
-#    numbers. They depend on the other librustzcash crates by path, so every librustzcash crate
-#    this workspace names comes from the same revision of `main`.
+#    generation: the pinned librustzcash revision (`794d6269`, the `nu8-optimistic` branch, which builds on
+#    `main`) still carries their 0.25.0, 0.23.0 and 0.10.0 version numbers. They depend on the
+#    other librustzcash crates by path, so every librustzcash crate this workspace names comes
+#    from that same revision.
 pczt = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
 zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
 zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }

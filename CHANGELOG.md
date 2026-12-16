@@ -11,8 +11,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
   `zcash_primitives 0.32`), required with carets on the released versions
-  instead of `=` pins on the pre-releases, and on librustzcash `main` at
-  `794d6269` for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
+  instead of `=` pins on the pre-releases, and on librustzcash `794d6269` (the
+  `nu8-optimistic` branch, which builds on `main`) for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
   which have no release of that generation. A client of either backend
   repeats the workspace root's `[patch.crates-io]` entries, now at
   `794d6269` and at the `voting-circuits` and `zakura-wallet-libraries`
@@ -34,7 +34,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     spend, an output paying one of the wallet's post-quantum P2SH receivers.
     Opening a wallet database applies the new `pq_transparent_coins`
     migration.
-- LRZ clients: the librustzcash crates at `3479db43` change behaviour that
+- LRZ clients: the librustzcash crates at `794d6269`, which includes `3479db43`, change
+  behaviour that
   voting and a client sharing their types see:
   - the `pczt` Signer also checks the note commitment of an output whose
     ZIP 374 `user_address` is set. Voting encodes the hotkey's `user_address`
