@@ -26,7 +26,7 @@ lockfile, rather than relying on the `zcash_voting` version alone.
 Release 5.3.0 requires the stable upstream wallet releases for the `lrz`
 backend, instead of accepting their pre-releases. This branch replaces that
 table with the one in
-[LRZ backend on the NU8 pre-releases](#lrz-backend-on-the-nu8-pre-releases).
+[LRZ backend on the NU8 release generation](#lrz-backend-on-the-nu8-release-generation).
 The table of release 5.3.0:
 
 | Dependency | Version |
@@ -48,7 +48,7 @@ example `zcash_primitives` replaced the `TxDigests` struct with an enum and
 replaced the free `sighash::signature_hash` function with a method on
 precomputed sighash data. Consult the upstream changelogs for the full list.
 
-### LRZ backend on the NU8 pre-releases
+### LRZ backend on the NU8 release generation
 
 This branch moves the `lrz` backend from the stable releases in the table above
 to the librustzcash NU8 generation. The package version stays
@@ -82,8 +82,8 @@ fingerprints of `voting-circuits` are unchanged.
 Cargo does not apply the patches of a dependency. A client must copy the three
 fork entries of the `[patch.crates-io]` section in this workspace's root
 `Cargo.toml` into its own workspace root, with the same commits, and add its own
-entry for `zcash_voting`. Do not mix registry and Git instances of the wallet
-types.
+entry for `zcash_voting`. Do not mix instances of the wallet types from
+different sources.
 
 The other librustzcash crates that this workspace names, `zcash_address`,
 `zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`, `zip321`,

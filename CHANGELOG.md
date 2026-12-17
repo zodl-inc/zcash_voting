@@ -10,28 +10,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
-  `zcash_primitives 0.32`), required with carets on the released versions
-  instead of `=` pins on the pre-releases. `zcash_client_backend` 0.26,
-  `zcash_client_sqlite` 0.24 and `pczt` 0.11 resolve from crates.io with the
-  rest of that generation. A client of either backend repeats the three
+  `zcash_primitives 0.32`), required with carets on the released versions.
+  `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11
+  resolve from crates.io with the rest of that generation. A client of either backend repeats the three
   fork entries of the workspace root's `[patch.crates-io]` section. See
-  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
-- LRZ clients: the librustzcash crates at `46dd0a78` change behaviour that
-  voting and a client sharing their types see:
-  - decoding a Bech32 or Bech32m address, viewing key or extended key with
-    nonzero or more than 4 trailing padding bits now fails. Voting decodes the
-    UFVK of each selected note when it builds the delegation, so a wallet that
-    stored such a UFVK now gets `VotingError::Internal` there;
-  - a Unified Full Viewing Key of any revision, or a Revision 0 Unified
-    Incoming Viewing Key, that holds an item of typecode `0x04` now decodes,
-    keeping that item as unknown; it was refused before. Voting uses only the
-    Orchard item of the UFVK, so such a key now votes with its Orchard notes;
-  - the wallet APIs of `zcash_client_backend` that name a transparent receiver
-    take or return `zcash_keys::address::TransparentReceiver` instead of
-    `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
-    spend, an output paying one of the wallet's post-quantum P2SH receivers.
-    Opening a wallet database applies the new `pq_transparent_coins`
-    migration.
+  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation).
 - LRZ clients: the librustzcash crates of the NU8 release generation change
   behaviour that voting and a client sharing their types see:
   - the `pczt` Signer also checks the note commitment of an output whose
@@ -55,6 +38,20 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     migrations;
   - the `unstable-pczt-v3` feature of `pczt` and `zcash_primitives` is
     removed: the PCZT v3 encoding is part of their stable API.
+  - decoding a Bech32 or Bech32m address, viewing key or extended key with
+    nonzero or more than 4 trailing padding bits now fails. Voting decodes the
+    UFVK of each selected note when it builds the delegation, so a wallet that
+    stored such a UFVK now gets `VotingError::Internal` there;
+  - a Unified Full Viewing Key of any revision, or a Revision 0 Unified
+    Incoming Viewing Key, that holds an item of typecode `0x04` now decodes,
+    keeping that item as unknown; it was refused before. Voting uses only the
+    Orchard item of the UFVK, so such a key now votes with its Orchard notes;
+  - the wallet APIs of `zcash_client_backend` that name a transparent receiver
+    take or return `zcash_keys::address::TransparentReceiver` instead of
+    `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
+    spend, an output paying one of the wallet's post-quantum P2SH receivers.
+    Opening a wallet database applies the new `pq_transparent_coins`
+    migration.
 - LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
   version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
   PCZTs, so its own PCZTs are not affected.
