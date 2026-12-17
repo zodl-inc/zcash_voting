@@ -12,8 +12,9 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
   `zcash_primitives 0.32`), required with carets on the released versions.
   `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11
-  resolve from crates.io with the rest of that generation. A client of either backend repeats the three
-  fork entries of the workspace root's `[patch.crates-io]` section. See
+  resolve from crates.io with the rest of that generation. A client of either
+  backend repeats the three fork entries of the workspace root's
+  `[patch.crates-io]` section. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation).
 - LRZ clients: the librustzcash crates of the NU8 release generation change
   behaviour that voting and a client sharing their types see:

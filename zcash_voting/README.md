@@ -409,7 +409,7 @@ The default backend uses Zakura Common 4.0.0, `voting-circuits 0.14.0`,
 `vote-commitment-tree-client 0.10.1`. The alternate backend selects upstream
 `orchard 0.17` and the librustzcash NU8 generation through
 the same facade, with the `[patch.crates-io]` entries of the workspace root
-(see [LRZ backend on the NU8 pre-releases](../docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases)).
+(see [LRZ backend on the NU8 release generation](../docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation)).
 See [Migrating from 5.2 to 5.3](../docs/migrating-to-5.3.md) for the current
 dependency matrices and wallet database guidance, and the
 [5.2 migration guide](../docs/migrating-to-common-v3.md) for type-boundary
