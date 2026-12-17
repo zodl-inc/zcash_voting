@@ -52,7 +52,28 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
     spend, an output paying one of the wallet's post-quantum P2SH receivers.
     Opening a wallet database applies the new `pq_transparent_coins`
-    migration.
+    migration;
+  - `zcash_client_backend::data_api::wallet::{propose_transfer,
+    propose_standard_transfer_to_address, propose_send_max_transfer,
+    propose_shielding, propose_shielding_coinbase, shield_transparent_funds}`
+    take a `max_transaction_size: MaxTransactionSize` argument, and
+    `ProposalError::TransactionTooLarge` now means a transaction larger than
+    that bound. A call that omits the argument stops compiling; pass
+    `MaxTransactionSize::default()` for the default relay limit of ZIP 273;
+  - `zcash_client_backend::proto` is lightwallet-protocol v0.7.0. A struct
+    literal of `compact_formats::CompactTx`, `service::LightdInfo` or
+    `service::GetAddressUtxosReply` stops compiling until it sets the new
+    fields or ends with `..Default::default()`, and an exhaustive `match` on
+    `service::PoolType` must handle `PqTransparent`;
+  - `zcash_client_sqlite::WalletDb`'s `get_wallet_summary`,
+    `get_transparent_balances` and `get_wallet_snapshot` count a transparent or
+    post-quantum output as spendable only once a payment may spend it, that is,
+    once it has the confirmations that `ConfirmationsPolicy` requires of it for
+    `SpendPurpose::Payment`, whatever `allow_zero_conf_shielding`. Transparent
+    or post-quantum change that lacks only those confirmations is reported in
+    `Balance::change_pending_confirmation`. Nothing fails to compile, but a
+    wallet shows different spendable and pending amounts; check any UI or test
+    that reads them.
 - LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
   version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
   PCZTs, so its own PCZTs are not affected.

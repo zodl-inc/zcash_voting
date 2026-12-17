@@ -85,10 +85,11 @@ fork entries of the `[patch.crates-io]` section in this workspace's root
 entry for `zcash_voting`. Do not mix instances of the wallet types from
 different sources.
 
-The other librustzcash crates that this workspace names, `zcash_address`,
-`zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`, `zip321`,
-`equihash` and `f4jumble`, also resolve from crates.io. A client that names one
-of those crates itself should stay on the same release line.
+The librustzcash crates that this workspace reaches only through the crates
+above, `zcash_address`, `zcash_transparent`, `zcash_encoding`,
+`zcash_pool_migration`, `zip321`, `equihash` and `f4jumble`, also resolve from
+crates.io. A client that names one of those crates itself should stay on the
+same release line.
 
 A client of the default Zakura backend needs the entries too. `zakura-wallet-lib`
 names `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path,
