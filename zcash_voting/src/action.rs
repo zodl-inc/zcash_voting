@@ -707,6 +707,7 @@ pub(crate) fn build_governance_pczt(
 
         // The snapshot branch only selects note eligibility above. TX1 signs
         // under the fixed profile that vote-chain verifiers reconstruct.
+        #[cfg(feature = "zakura")]
         let parts = PcztParts {
             params: consensus_network,
             version: TxVersion::suggested_for_branch(TX1_CONSENSUS_BRANCH_ID),
@@ -720,11 +721,25 @@ pub(crate) fn build_governance_pczt(
             orchard: orchard_bundle,
             ironwood: ironwood_bundle,
         };
-        let pczt = pczt::roles::creator::Creator::build_from_parts(parts).ok_or_else(|| {
-            VotingError::Internal {
-                message: "Creator::build_from_parts returned None (incompatible tx version)"
-                    .to_string(),
-            }
+        #[cfg(feature = "lrz")]
+        let parts = PcztParts::from_parts(
+            consensus_network,
+            TxVersion::suggested_for_branch(TX1_CONSENSUS_BRANCH_ID),
+            TX1_CONSENSUS_BRANCH_ID,
+            0,                        // lock_time, as for the Zakura backend above
+            BlockHeight::from_u32(0), // no expiry (never broadcast)
+            None,                     // transparent
+            None,                     // sapling
+            orchard_bundle,
+            ironwood_bundle,
+        );
+        #[cfg(feature = "zakura")]
+        let created = pczt::roles::creator::Creator::build_from_parts(parts)
+            .ok_or("returned None (incompatible tx version)");
+        #[cfg(feature = "lrz")]
+        let created = pczt::roles::creator::Creator::build_from_parts(parts);
+        let pczt = created.map_err(|e| VotingError::Internal {
+            message: format!("Creator::build_from_parts failed: {:?}", e),
         })?;
 
         // Run IO Finalizer so the Signer (Keystone) can compute the sighash.
@@ -817,10 +832,42 @@ pub fn extract_pczt_sighash(pczt_bytes: &[u8]) -> Result<[u8; 32], VotingError> 
     let pczt = pczt::Pczt::parse(pczt_bytes).map_err(|e| VotingError::Internal {
         message: format!("Failed to parse PCZT: {:?}", e),
     })?;
-    let signer = pczt::roles::signer::Signer::new(pczt).map_err(|e| VotingError::Internal {
+    // The LRZ signer checks each output's `user_address` against a network. Voting encodes
+    // the hotkey's address with the parameters of the PCZT's coin type (regtest uses the
+    // testnet ones, see `consensus_network_for_voting_network`), so that coin type names it.
+    #[cfg(feature = "lrz")]
+    let network = {
+        use zcash_protocol::consensus::NetworkType;
+        let coin_type = *pczt.global().coin_type();
+        [NetworkType::Main, NetworkType::Test]
+            .into_iter()
+            .find(|network| network.coin_type() == coin_type)
+            .ok_or_else(|| VotingError::Internal {
+                message: format!(
+                    "Failed to create Signer from PCZT: unknown coin_type {coin_type}"
+                ),
+            })?
+    };
+    #[cfg(feature = "zakura")]
+    let signer = pczt::roles::signer::Signer::new(pczt);
+    #[cfg(feature = "lrz")]
+    let signer = pczt::roles::signer::Signer::new(pczt, network);
+    let signer = signer.map_err(|e| VotingError::Internal {
         message: format!("Failed to create Signer from PCZT: {:?}", e),
     })?;
-    Ok(signer.shielded_sighash())
+    #[cfg(feature = "zakura")]
+    let sighash = signer.shielded_sighash();
+    // The LRZ signer has one shared shielded sighash for version 5 and version 6
+    // transactions only; a version 7 transaction signs each action over its own digest.
+    // Voting builds its PCZTs on the fixed version 6 signing profile, so only a PCZT
+    // that this crate did not build can fail here.
+    #[cfg(feature = "lrz")]
+    let sighash = signer
+        .shielded_sighash()
+        .map_err(|e| VotingError::InvalidInput {
+            message: format!("PCZT has no shared shielded sighash: {:?}", e),
+        })?;
+    Ok(sighash)
 }
 
 /// Locate the persisted governance action bound to `expected_rk`.
@@ -1201,10 +1248,16 @@ mod tests {
             *pczt.global().consensus_branch_id(),
             u32::from(BranchId::Nu6_3)
         );
-        assert_eq!(
-            pczt::common::determine_lock_time(pczt.global(), pczt.transparent().inputs()),
-            Some(0)
+        #[cfg(feature = "zakura")]
+        let lock_time =
+            pczt::common::determine_lock_time(pczt.global(), pczt.transparent().inputs());
+        #[cfg(feature = "lrz")]
+        let lock_time = pczt::common::determine_lock_time(
+            pczt.global(),
+            pczt.transparent().inputs(),
+            pczt.transparent().pq_inputs(),
         );
+        assert_eq!(lock_time, Some(0));
         assert_eq!(*pczt.global().expiry_height(), 0);
         assert!(pczt.transparent().inputs().is_empty());
         assert!(pczt.transparent().outputs().is_empty());

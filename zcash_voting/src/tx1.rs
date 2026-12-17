@@ -140,6 +140,10 @@ pub(crate) fn placeholder_tx1_effects() -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    // The effects-only transaction API this test uses exists in the LRZ wallet crates only.
+    #[cfg(feature = "lrz")]
+    mod sighash_reconstruction;
+
     use super::*;
     use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
     use orchard::primitives::redpallas::{Signature, SpendAuth, VerificationKey};

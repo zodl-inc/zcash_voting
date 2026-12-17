@@ -61,3 +61,37 @@ pub(crate) fn encode_full_viewing_key<P: zcash_protocol::consensus::Parameters>(
             })
     }
 }
+
+/// Starts the Redactor role, returning PCZTs the LRZ backend rejects to callers.
+///
+/// The LRZ role checks the transaction-wide invariants of the PCZT; the Zakura role
+/// accepts every parsed PCZT.
+pub(crate) fn pczt_redactor(
+    pczt: pczt::Pczt,
+) -> Result<pczt::roles::redactor::Redactor, crate::types::VotingError> {
+    #[cfg(feature = "zakura")]
+    {
+        Ok(pczt::roles::redactor::Redactor::new(pczt))
+    }
+    #[cfg(feature = "lrz")]
+    {
+        pczt::roles::redactor::Redactor::new(pczt).map_err(|error| {
+            crate::types::VotingError::InvalidInput {
+                message: format!("PCZT is invalid for redaction: {error:?}"),
+            }
+        })
+    }
+}
+
+/// Starts the Updater role on a PCZT that a test built.
+#[cfg(test)]
+pub(crate) fn pczt_updater(pczt: pczt::Pczt) -> pczt::roles::updater::Updater {
+    #[cfg(feature = "zakura")]
+    {
+        pczt::roles::updater::Updater::new(pczt)
+    }
+    #[cfg(feature = "lrz")]
+    {
+        pczt::roles::updater::Updater::new(pczt).expect("a test PCZT is valid")
+    }
+}

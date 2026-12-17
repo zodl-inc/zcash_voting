@@ -92,10 +92,14 @@ fn keystone_request_rejects_unrecoverable_persisted_memo() {
         .keystone_request(&db, &NoopProgressReporter)
         .unwrap();
     let pczt = crate::action::pczt::Pczt::parse(&original.pczt_bytes).unwrap();
-    let pczt = crate::action::pczt::roles::redactor::Redactor::new(pczt)
+    let pczt = crate::backend::pczt_redactor(pczt)
+        .unwrap()
         .redact_ironwood_with(|mut bundle| {
             bundle.redact_action(original.action_index as usize, |mut action| {
                 action.clear_output_recipient();
+                // A Signer refuses a `user_address` on an output without a recipient
+                // (ZIP 374), so the address goes with the recipient it names.
+                action.clear_output_user_address();
             });
         })
         .finish()

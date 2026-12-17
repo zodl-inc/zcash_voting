@@ -23,8 +23,11 @@ lockfile, rather than relying on the `zcash_voting` version alone.
 
 ## LRZ backend
 
-The `lrz` backend now requires the stable upstream wallet releases instead of
-accepting their pre-releases:
+Release 5.3.0 requires the stable upstream wallet releases for the `lrz`
+backend, instead of accepting their pre-releases. This branch replaces that
+table with the one in
+[LRZ backend on the NU8 release generation](#lrz-backend-on-the-nu8-release-generation).
+The table of release 5.3.0:
 
 | Dependency | Version |
 | --- | --- |
@@ -44,6 +47,73 @@ The stable releases changed some APIs relative to their pre-releases, for
 example `zcash_primitives` replaced the `TxDigests` struct with an enum and
 replaced the free `sighash::signature_hash` function with a method on
 precomputed sighash data. Consult the upstream changelogs for the full list.
+
+### LRZ backend on the NU8 release generation
+
+This branch moves the `lrz` backend from the stable releases in the table above
+to the librustzcash NU8 generation. The package version stays
+`5.3.0`, so a client selects the branch with a `[patch.crates-io]` entry for
+`zcash_voting`.
+
+| Dependency | Version | Source |
+| --- | --- | --- |
+| orchard | 0.17 | crates.io |
+| zcash_protocol | 0.12 | crates.io |
+| zcash_keys | 0.18 | crates.io |
+| zcash_primitives | 0.32 | crates.io |
+| zcash_client_backend | 0.26 | crates.io |
+| zcash_client_sqlite | 0.24 | crates.io |
+| pczt | 0.11 | crates.io |
+| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, commit `c423a032` |
+| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, commit `c423a032` |
+| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `a794b836` |
+
+The librustzcash crates of the NU8 generation now resolve from crates.io:
+`zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` at the versions
+in the table, and `zcash_client_backend`, `zcash_client_sqlite` and `pczt` at
+their releases built on that generation. The requirements are carets on those
+versions, so the workspace root patches only the three voting forks.
+
+The published `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`
+releases require orchard 0.16 for the `lrz` backend; the two forks hold the same
+releases with the `lrz` requirements moved. The three verification-key
+fingerprints of `voting-circuits` are unchanged.
+
+Cargo does not apply the patches of a dependency. A client must copy the three
+fork entries of the `[patch.crates-io]` section in this workspace's root
+`Cargo.toml` into its own workspace root, with the same commits, and add its own
+entry for `zcash_voting`. Do not mix instances of the wallet types from
+different sources.
+
+The librustzcash crates that this workspace reaches only through the crates
+above, `zcash_address`, `zcash_transparent`, `zcash_encoding`,
+`zcash_pool_migration`, `zip321`, `equihash` and `f4jumble`, also resolve from
+crates.io. A client that names one of those crates itself should stay on the
+same release line.
+
+A client of the default Zakura backend needs the entries too. `zakura-wallet-lib`
+names `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path,
+so `Cargo.lock` records them, and `zakura-filters`, `zakura-one-time-ivk` and
+`zakura-pir-protocol` behind them, at the patched revision. Their sources are
+those of the published releases. Without the patch, Cargo drops those lock
+entries and resolves newer Zakura releases that do not build together.
+
+Source changes a client can see:
+
+- `UnifiedSpendingKey::orchard` returns an `Option` in these librustzcash
+  releases.
+- `extract_pczt_sighash` returns `VotingError::InvalidInput` for a version 7
+  PCZT. A version 7 transaction signs each action over its own digest and has
+  no shared shielded sighash. Voting keeps the fixed version 6 signing profile.
+- `extract_pczt_sighash` checks the `user_address` of each output against the
+  network that the PCZT's `coin_type` names (testnet for coin type 1, which
+  regtest shares), and returns `VotingError::Internal` for a PCZT whose
+  `coin_type` names no network or with an output whose `user_address` does not
+  match. Voting's own PCZTs pass.
+- `NetworkUpgrade::Nu8` exists. It has no activation height on regtest in this
+  crate. A voting snapshot on the NU8 branch is accepted as an Ironwood
+  snapshot, and the delegation transaction keeps its version 6 / NU6.3 signing
+  profile. The default Zakura backend pins releases that do not know NU8.
 
 ## Zakura backend
 

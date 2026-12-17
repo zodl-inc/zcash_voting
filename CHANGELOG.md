@@ -6,6 +6,83 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Unreleased
 
+### Changed
+
+- LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
+  generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
+  `zcash_primitives 0.32`), required with carets on the released versions.
+  `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11
+  resolve from crates.io with the rest of that generation. A client of either
+  backend repeats the three fork entries of the workspace root's
+  `[patch.crates-io]` section. See
+  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation).
+- LRZ clients: the librustzcash crates of the NU8 release generation change
+  behaviour that voting and a client sharing their types see:
+  - the `pczt` Signer also checks the note commitment of an output whose
+    ZIP 374 `user_address` is set. Voting encodes the hotkey's `user_address`
+    with the receiver of that output, so its own PCZTs are not affected;
+  - the `pczt` Signer role checks the `user_address` of each output against a
+    network. `extract_pczt_sighash` passes the network that the PCZT's
+    `coin_type` names (testnet for coin type 1, which regtest shares), so it
+    now returns `VotingError::Internal` for a PCZT whose `coin_type` names no
+    network, or with an output whose `user_address` is not an address of that
+    network holding the output's receiver. Voting encodes the hotkey's
+    `user_address` for that network, so its own PCZTs are not affected;
+  - a Revision 0 unified address, UFVK or UIVK without a Sapling or Orchard
+    item is now refused. Voting decodes the UFVK of each selected note, so a
+    wallet that stored such a UFVK now gets `VotingError::Internal` there;
+  - `zcash_client_backend` and `zcash_client_sqlite` spend post-quantum
+    transparent coins and report their history and balances. `WalletRead`
+    requires `get_pq_receiver_for_index` and `WalletWrite` requires
+    `register_pq_spending_key`. Opening a wallet database applies the new
+    `pq_address_history`, `pq_spending_keys` and `v_transactions_pq`
+    migrations;
+  - the `unstable-pczt-v3` feature of `pczt` and `zcash_primitives` is
+    removed: the PCZT v3 encoding is part of their stable API.
+  - decoding a Bech32 or Bech32m address, viewing key or extended key with
+    nonzero or more than 4 trailing padding bits now fails. Voting decodes the
+    UFVK of each selected note when it builds the delegation, so a wallet that
+    stored such a UFVK now gets `VotingError::Internal` there;
+  - a Unified Full Viewing Key of any revision, or a Revision 0 Unified
+    Incoming Viewing Key, that holds an item of typecode `0x04` now decodes,
+    keeping that item as unknown; it was refused before. Voting uses only the
+    Orchard item of the UFVK, so such a key now votes with its Orchard notes;
+  - the wallet APIs of `zcash_client_backend` that name a transparent receiver
+    take or return `zcash_keys::address::TransparentReceiver` instead of
+    `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
+    spend, an output paying one of the wallet's post-quantum P2SH receivers.
+    Opening a wallet database applies the new `pq_transparent_coins`
+    migration;
+  - `zcash_client_backend::data_api::wallet::{propose_transfer,
+    propose_standard_transfer_to_address, propose_send_max_transfer,
+    propose_shielding, propose_shielding_coinbase, shield_transparent_funds}`
+    take a `max_transaction_size: MaxTransactionSize` argument, and
+    `ProposalError::TransactionTooLarge` now means a transaction larger than
+    that bound. A call that omits the argument stops compiling; pass
+    `MaxTransactionSize::default()` for the default relay limit of ZIP 273;
+  - `zcash_client_backend::proto` is lightwallet-protocol v0.7.0. A struct
+    literal of `compact_formats::CompactTx`, `service::LightdInfo` or
+    `service::GetAddressUtxosReply` stops compiling until it sets the new
+    fields or ends with `..Default::default()`, and an exhaustive `match` on
+    `service::PoolType` must handle `PqTransparent`;
+  - `zcash_client_sqlite::WalletDb`'s `get_wallet_summary`,
+    `get_transparent_balances` and `get_wallet_snapshot` count a transparent or
+    post-quantum output as spendable only once a payment may spend it, that is,
+    once it has the confirmations that `ConfirmationsPolicy` requires of it for
+    `SpendPurpose::Payment`, whatever `allow_zero_conf_shielding`. Transparent
+    or post-quantum change that lacks only those confirmations is reported in
+    `Balance::change_pending_confirmation`. Nothing fails to compile, but a
+    wallet shows different spendable and pending amounts; check any UI or test
+    that reads them.
+- LRZ clients: `extract_pczt_sighash` returns `VotingError::InvalidInput` for a
+  version 7 PCZT, which has no shared shielded sighash. Voting builds version 6
+  PCZTs, so its own PCZTs are not affected.
+- LRZ clients: a voting snapshot on the NU8 branch is accepted as an Ironwood
+  snapshot, like one on NU6.3 or NU7. The delegation transaction keeps its
+  fixed version 6 / NU6.3 signing profile. NU8 is not active on LRZ regtest.
+- The package version stays `5.3.0`. The default Zakura backend, the circuits,
+  the wire formats and the voting-sidecar schema are unchanged.
+
 ## v5.3.0
 
 Version 5.3.0 moves the wallet facade from `zakura-wallet-lib 0.1.0-rc9.2` to
