@@ -11,12 +11,10 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
   `zcash_primitives 0.32`), required with carets on the released versions
-  instead of `=` pins on the pre-releases, and on librustzcash `794d6269` (the
-  `nu8-optimistic` branch, which builds on `main`) for `zcash_client_backend`, `zcash_client_sqlite` and `pczt`,
-  which have no release of that generation. A client of either backend
-  repeats the workspace root's `[patch.crates-io]` entries, now at
-  `794d6269` and at the `voting-circuits` and `zakura-wallet-libraries`
-  commits built on it. See
+  instead of `=` pins on the pre-releases. `zcash_client_backend` 0.26,
+  `zcash_client_sqlite` 0.24 and `pczt` 0.11 resolve from crates.io with the
+  rest of that generation. A client of either backend repeats the three
+  fork entries of the workspace root's `[patch.crates-io]` section. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-pre-releases).
 - LRZ clients: the librustzcash crates at `46dd0a78` change behaviour that
   voting and a client sharing their types see:
@@ -34,9 +32,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     spend, an output paying one of the wallet's post-quantum P2SH receivers.
     Opening a wallet database applies the new `pq_transparent_coins`
     migration.
-- LRZ clients: the librustzcash crates at `794d6269`, which includes `3479db43`, change
-  behaviour that
-  voting and a client sharing their types see:
+- LRZ clients: the librustzcash crates of the NU8 release generation change
+  behaviour that voting and a client sharing their types see:
   - the `pczt` Signer also checks the note commitment of an output whose
     ZIP 374 `user_address` is set. Voting encodes the hotkey's `user_address`
     with the receiver of that output, so its own PCZTs are not affected;

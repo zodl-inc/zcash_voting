@@ -783,7 +783,8 @@ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 [[package]]
 name = "equihash"
 version = "0.3.1"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "49eac9289a160ac92d99537b3434a1a3696df0177fe2c66818bdb9a33b6d5770"
 dependencies = [
  "blake2b_simd",
  "corez",
@@ -808,7 +809,8 @@ dependencies = [
 [[package]]
 name = "f4jumble"
 version = "0.1.2"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cae5503f6dc8629246d7e9b3450d3712e5be20f2ed7f9fb6b67212a4f315adc"
 dependencies = [
  "blake2b_simd",
 ]
@@ -1800,7 +1802,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
- "libm",
 ]
 
 [[package]]
@@ -1889,8 +1890,9 @@ dependencies = [
 
 [[package]]
 name = "pczt"
-version = "0.10.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e3ac2079994e757146732b5add3c5795ec15a9de4d8996e88ab34e576eca24c5"
 dependencies = [
  "blake2b_simd",
  "bls12_381",
@@ -2252,16 +2254,6 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "rand_distr"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d431c2703ccf129de4d45253c03f49ebb22b97d6ad79ee3ecfc7e3f4862c1d8"
-dependencies = [
- "num-traits",
- "rand 0.10.2",
-]
 
 [[package]]
 name = "rayon"
@@ -3348,7 +3340,7 @@ dependencies = [
 [[package]]
 name = "voting-circuits"
 version = "0.14.0"
-source = "git+https://github.com/zodl-inc/voting-circuits?rev=a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e#a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e"
+source = "git+https://github.com/zodl-inc/voting-circuits?rev=c423a032c57b474617fa678a6f1e60cea901b7df#c423a032c57b474617fa678a6f1e60cea901b7df"
 dependencies = [
  "blake2b_simd",
  "itertools",
@@ -3359,7 +3351,7 @@ dependencies = [
 [[package]]
 name = "voting-crypto-deps"
 version = "0.4.0"
-source = "git+https://github.com/zodl-inc/voting-circuits?rev=a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e#a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e"
+source = "git+https://github.com/zodl-inc/voting-circuits?rev=c423a032c57b474617fa678a6f1e60cea901b7df#c423a032c57b474617fa678a6f1e60cea901b7df"
 dependencies = [
  "halo2_gadgets",
  "halo2_poseidon",
@@ -3644,7 +3636,7 @@ dependencies = [
 [[package]]
 name = "zakura-client-backend"
 version = "0.1.0-rc9.6"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "byteorder",
  "document-features",
@@ -3688,7 +3680,7 @@ dependencies = [
 [[package]]
 name = "zakura-client-sqlite"
 version = "0.1.0-rc9.6"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "bitflags 2.13.1",
  "bs58",
@@ -3738,7 +3730,7 @@ dependencies = [
 [[package]]
 name = "zakura-filters"
 version = "0.0.1-rc0"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "bitcoin-io",
  "bitcoin_hashes",
@@ -3836,7 +3828,7 @@ dependencies = [
 [[package]]
 name = "zakura-one-time-ivk"
 version = "0.0.1-rc4"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "blake2b_simd",
  "ff",
@@ -3918,7 +3910,7 @@ dependencies = [
 [[package]]
 name = "zakura-pczt"
 version = "0.1.0-rc9"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "blake2b_simd",
  "document-features",
@@ -3944,7 +3936,7 @@ dependencies = [
 [[package]]
 name = "zakura-pir-protocol"
 version = "0.0.1-rc5"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "base64",
  "bitcoin_hashes",
@@ -4105,7 +4097,7 @@ dependencies = [
 [[package]]
 name = "zakura-wallet-lib"
 version = "0.1.0-rc9.6"
-source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=5d6548545150065b45a4de1a8940a3360500c35b#5d6548545150065b45a4de1a8940a3360500c35b"
+source = "git+https://github.com/zodl-inc/zakura-wallet-libraries?rev=a794b836b3801e09f9eb99c327d555f39c38d2eb#a794b836b3801e09f9eb99c327d555f39c38d2eb"
 dependencies = [
  "orchard",
  "pczt",
@@ -4178,8 +4170,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_address"
-version = "0.15.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5946cda23d6c1117816f63e2f72db219ff9df1acb27d079983e0666b856b455e"
 dependencies = [
  "bech32",
  "bs58",
@@ -4191,8 +4184,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_client_backend"
-version = "0.25.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59f1d79b7a3e785ee21bef7bfb5f35ff945ce281ecaf11297a5974e0e0773050"
 dependencies = [
  "base64",
  "bech32",
@@ -4238,8 +4232,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_client_sqlite"
-version = "0.23.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eb5b0d1c930b1f5ef65f6a76a479fe2645a7eaef1f22156a09a9e2976acda894"
 dependencies = [
  "bitflags 2.13.1",
  "bs58",
@@ -4256,7 +4251,6 @@ dependencies = [
  "prost",
  "rand 0.10.2",
  "rand_core 0.10.1",
- "rand_distr",
  "regex",
  "rusqlite",
  "sapling-crypto",
@@ -4295,7 +4289,8 @@ dependencies = [
 [[package]]
 name = "zcash_encoding"
 version = "0.6.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "794f61a459ad5cd3dd60ab5b2e9a1756fe0de2bedbf8c256d510886c7b507d81"
 dependencies = [
  "corez",
  "hex",
@@ -4304,8 +4299,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_keys"
-version = "0.18.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.18.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8533b32e75145a5325b08f1ea48e7dc1196fa1ba552d6583e43ba448189ba95f"
 dependencies = [
  "bech32",
  "bip32",
@@ -4347,8 +4343,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_pool_migration"
-version = "0.2.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44fc9090b1a232ff3d8e435ac3e6bfc95b6306f2bbcdc0cd49c9f0e91eb33bd4"
 dependencies = [
  "blake2b_simd",
  "corez",
@@ -4368,8 +4365,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_primitives"
-version = "0.32.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "672b83aae12c81f6cba6fde80a858d5f307894ab627905ada71a1277c3a13cb7"
 dependencies = [
  "blake2b_simd",
  "corez",
@@ -4395,8 +4393,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_protocol"
-version = "0.12.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ac8b7e3a46e90f13bb984e2ab5c450cd3943b4d3d7c280b0e766b69e721b77b"
 dependencies = [
  "corez",
  "document-features",
@@ -4451,8 +4450,9 @@ dependencies = [
 
 [[package]]
 name = "zcash_transparent"
-version = "0.13.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0acaf64f84f9fcfaa8c62ad5aa9176091d1ee45859a13cdb6d2a2cac23482460"
 dependencies = [
  "bip32",
  "corez",
@@ -4636,7 +4636,8 @@ dependencies = [
 [[package]]
 name = "zip321"
 version = "0.11.0"
-source = "git+https://github.com/zcash/librustzcash?rev=794d6269c812870759240d6d3b0f301a5c6ec52e#794d6269c812870759240d6d3b0f301a5c6ec52e"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e59a6c6294138d4730a3e8ac5b1fc37260f38b2e3925a54690fa02a4aafbf5a4"
 dependencies = [
  "base64",
  "nom",

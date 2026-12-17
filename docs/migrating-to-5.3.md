@@ -58,41 +58,37 @@ to the librustzcash NU8 generation. The package version stays
 | Dependency | Version | Source |
 | --- | --- | --- |
 | orchard | 0.17 | crates.io |
-| zcash_protocol | 0.12 | librustzcash `794d6269` |
-| zcash_keys | 0.18 | librustzcash `794d6269` |
-| zcash_primitives | 0.32 | librustzcash `794d6269` |
-| zcash_client_backend | 0.25 | librustzcash `794d6269` |
-| zcash_client_sqlite | 0.23 | librustzcash `794d6269` |
-| pczt | 0.10 | librustzcash `794d6269` |
-| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
-| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, branch `feature/librustzcash-nu8-pre` |
-| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, branch `feature/librustzcash-nu8-pre` |
+| zcash_protocol | 0.12 | crates.io |
+| zcash_keys | 0.18 | crates.io |
+| zcash_primitives | 0.32 | crates.io |
+| zcash_client_backend | 0.26 | crates.io |
+| zcash_client_sqlite | 0.24 | crates.io |
+| pczt | 0.11 | crates.io |
+| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, commit `c423a032` |
+| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, commit `c423a032` |
+| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `a794b836` |
 
-`zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` are released
-at these versions, but `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
-have no release built on them, and librustzcash `794d6269c812870759240d6d3b0f301a5c6ec52e`
-(the head of the `nu8-optimistic` branch, which builds on `main`) still carries
-their released version numbers. Every librustzcash crate therefore comes from
-that one revision. The
-requirements are carets on the released versions, so the patch entries for the
-released crates apply now and can be dropped when the other three are
-released. The published
-`voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib` releases require
-orchard 0.16 for the `lrz` backend; the two branches hold the same releases
-with the `lrz` requirements moved. The three verification-key fingerprints of
-`voting-circuits` are unchanged.
+The librustzcash crates of the NU8 generation now resolve from crates.io:
+`zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` at the versions
+in the table, and `zcash_client_backend`, `zcash_client_sqlite` and `pczt` at
+their releases built on that generation. The requirements are carets on those
+versions, so the workspace root patches only the three voting forks.
 
-Cargo does not apply the patches of a dependency. A client must copy every
-entry of the `[patch.crates-io]` section in this workspace's root `Cargo.toml`
-into its own workspace root, with the same revisions, and add its own entry for
-`zcash_voting`. A client that already patches the librustzcash crates must use
-the same librustzcash revision for all of them. Do not mix registry and Git
-instances of the wallet types.
+The published `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`
+releases require orchard 0.16 for the `lrz` backend; the two forks hold the same
+releases with the `lrz` requirements moved. The three verification-key
+fingerprints of `voting-circuits` are unchanged.
 
-The root patches name only the librustzcash crates that this workspace names.
-`zcash_address`, `zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`,
-`zip321`, `equihash` and `f4jumble` follow them by path. A client that names
-one of those crates itself adds a patch entry for it, at the same revision.
+Cargo does not apply the patches of a dependency. A client must copy the three
+fork entries of the `[patch.crates-io]` section in this workspace's root
+`Cargo.toml` into its own workspace root, with the same commits, and add its own
+entry for `zcash_voting`. Do not mix registry and Git instances of the wallet
+types.
+
+The other librustzcash crates that this workspace names, `zcash_address`,
+`zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`, `zip321`,
+`equihash` and `f4jumble`, also resolve from crates.io. A client that names one
+of those crates itself should stay on the same release line.
 
 A client of the default Zakura backend needs the entries too. `zakura-wallet-lib`
 names `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path,
@@ -103,8 +99,8 @@ entries and resolves newer Zakura releases that do not build together.
 
 Source changes a client can see:
 
-- `UnifiedSpendingKey::orchard` returns an `Option` in this librustzcash
-  revision.
+- `UnifiedSpendingKey::orchard` returns an `Option` in these librustzcash
+  releases.
 - `extract_pczt_sighash` returns `VotingError::InvalidInput` for a version 7
   PCZT. A version 7 transaction signs each action over its own digest and has
   no shared shielded sighash. Voting keeps the fixed version 6 signing profile.

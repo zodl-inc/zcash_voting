@@ -45,30 +45,21 @@ split-debuginfo = "unpacked"
 debug = false
 
 # The `lrz` backend is built on the librustzcash NU8 generation (orchard 0.17,
-# zcash_protocol 0.12, zcash_keys 0.18, zcash_primitives 0.32). Two groups of crates are not on
-# crates.io in a form that builds on it. A consumer of the `lrz` backend repeats every entry
-# below in its own workspace root, because Cargo does not apply a dependency's patches.
+# zcash_protocol 0.12, zcash_keys 0.18, zcash_primitives 0.32). Its librustzcash crates,
+# including zcash_client_backend 0.26, zcash_client_sqlite 0.24 and pczt 0.11, resolve from
+# crates.io, so the only entries below patch the voting forks. A consumer of either backend
+# repeats these three entries in its own workspace root, because Cargo does not apply a
+# dependency's patches.
 [patch.crates-io]
-# 1. `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no release of that
-#    generation: the pinned librustzcash revision (`794d6269`, the `nu8-optimistic` branch, which builds on
-#    `main`) still carries their 0.25.0, 0.23.0 and 0.10.0 version numbers. They depend on the
-#    other librustzcash crates by path, so every librustzcash crate this workspace names comes
-#    from that same revision.
-pczt = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "794d6269c812870759240d6d3b0f301a5c6ec52e" }
-# 2. The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
-#    0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
-#    releases with the `lrz` requirements moved to that generation; the Zakura backend of each
-#    is the published code. `zakura-wallet-lib` names `zakura-client-backend`,
-#    `zakura-client-sqlite` and `zakura-pczt` by path, so the default backend takes those three,
-#    and `zakura-filters`, `zakura-one-time-ivk` and `zakura-pir-protocol` behind them, from the
-#    same revision. Their sources are those of the published releases; the `zakura-pczt`
-#    manifest there lacks three unused optional dependencies of the published 0.1.0-rc9. A
-#    consumer of the default backend therefore repeats these entries too.
-voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e" }
-voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "a7a2347bb8323b6a6541fa9fe14ebf9c73b5498e" }
-zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "5d6548545150065b45a4de1a8940a3360500c35b" }
+# The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
+# 0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
+# releases with the `lrz` requirements moved to that generation; the Zakura backend of each
+# is the published code. `zakura-wallet-lib` names `zakura-client-backend`,
+# `zakura-client-sqlite` and `zakura-pczt` by path, so the default backend takes those three,
+# and `zakura-filters`, `zakura-one-time-ivk` and `zakura-pir-protocol` behind them, from the
+# same revision. Their sources are those of the published releases; the `zakura-pczt`
+# manifest there lacks three unused optional dependencies of the published 0.1.0-rc9. A
+# consumer of the default backend therefore repeats these entries too.
+voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "c423a032c57b474617fa678a6f1e60cea901b7df" }
+voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "c423a032c57b474617fa678a6f1e60cea901b7df" }
+zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "a794b836b3801e09f9eb99c327d555f39c38d2eb" }
