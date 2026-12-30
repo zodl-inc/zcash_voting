@@ -69,6 +69,9 @@ vote-commitment-tree = { path = "../vote-commitment-tree", version = "=0.8.1", d
 vote-commitment-tree-client = { path = "../vote-commitment-tree-client", version = "=0.10.1", default-features = false, features = ["http"] }
 
 # A range, because `zcash_voting` has to share one SQLite with the wallet's librustzcash crates.
+# It stores `u64` values, which rusqlite 0.38 and later convert only with the feature
+# `fallible_uint`. It can't be named here, because 0.37 doesn't have it: a client on a newer
+# rusqlite has to enable it, as librustzcash does.
 rusqlite = { version = ">=0.37, <0.43", features = ["bundled"] }
 
 anyhow = "1"
