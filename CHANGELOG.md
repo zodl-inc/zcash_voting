@@ -80,6 +80,10 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 - LRZ clients: a voting snapshot on the NU8 branch is accepted as an Ironwood
   snapshot, like one on NU6.3 or NU7. The delegation transaction keeps its
   fixed version 6 / NU6.3 signing profile. NU8 is not active on LRZ regtest.
+- LRZ clients: `zcash_voting` accepts any `rusqlite` from 0.37 to 0.42, so that
+  it links beside librustzcash crates on a newer `rusqlite`, as on librustzcash
+  `main`. A dependency graph holds one SQLite, so a client resolves one
+  `rusqlite` version for both. The workspace's lock file stays on 0.37.
 - The package version stays `5.3.0`. The default Zakura backend, the circuits,
   the wire formats and the voting-sidecar schema are unchanged.
 

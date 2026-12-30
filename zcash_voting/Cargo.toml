@@ -68,7 +68,8 @@ tonic = { version = "0.14", default-features = false, features = ["codegen", "ch
 vote-commitment-tree = { path = "../vote-commitment-tree", version = "=0.8.1", default-features = false }
 vote-commitment-tree-client = { path = "../vote-commitment-tree-client", version = "=0.10.1", default-features = false, features = ["http"] }
 
-rusqlite = { version = "0.37", features = ["bundled"] }
+# A range, because `zcash_voting` has to share one SQLite with the wallet's librustzcash crates.
+rusqlite = { version = ">=0.37, <0.43", features = ["bundled"] }
 
 anyhow = "1"
 thiserror = "2"
