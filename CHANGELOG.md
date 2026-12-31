@@ -9,23 +9,22 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 ### Changed
 
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
-  generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
-  `zcash_primitives 0.32`, `zcash_client_backend 0.26`, `zcash_client_sqlite
-  0.24`, `pczt 0.11`), required with carets. The workspace takes these
-  librustzcash crates from librustzcash `main` at
-  `c10877be9917a84733746c315507bb23fe33157e`, which is not released yet. The
-  releases on crates.io do not work: they need `rusqlite` 0.37 and lack the ZIP
-  315 address epochs.
-- Both backends: a client repeats entries of the workspace root's
-  `[patch.crates-io]` section, because Cargo does not apply the patches of a
-  dependency. A client of only the default Zakura backend repeats the three
-  entries of the voting forks. A client of the `lrz` backend repeats all nine,
-  and so does one whose own features offer both backends, also when it builds
-  the default one, because Cargo resolves both. Such a client adds an entry with
-  the same commit for each other librustzcash crate that it names itself. With
-  either backend, a client that names a crate of zakura-wallet-libraries itself,
-  for example `zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`,
-  adds an entry for it with the commit of `zakura-wallet-lib`. See
+  generation from crates.io: `orchard 0.17`, required with a caret, and the
+  pre-releases `zcash_protocol 0.13.0-pre.0`, `zcash_keys 0.19.0-pre.0`,
+  `zcash_primitives 0.33.0-pre.0`, `zcash_client_backend 0.27.0-pre.0`,
+  `zcash_client_sqlite 0.25.0-pre.0` and `pczt 0.12.0-pre.0`. The pre-releases
+  are required exactly, because they promise no compatibility with each other.
+  The releases before them do not work: `zcash_client_sqlite 0.24.0` needs
+  `rusqlite` 0.37, and `zcash_protocol 0.12` lacks the ZIP 315 address epochs. A
+  client that names a librustzcash crate itself requires the same pre-release.
+  librustzcash can still change the wallet database migrations before its final
+  releases, so open only throwaway wallets with this backend.
+- Both backends: a client repeats the three entries of the workspace root's
+  `[patch.crates-io]` section, with either backend or both, because Cargo does
+  not apply the patches of a dependency. A client that names a crate of
+  zakura-wallet-libraries itself, for example `zakura-client-backend`,
+  `zakura-client-sqlite` or `zakura-pczt`, adds an entry for it with the commit
+  of `zakura-wallet-lib`. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#patch-entries-to-copy).
 - Both backends: `zcash_voting` requires `rusqlite 0.42`, with its feature
   `fallible_uint`, and no longer accepts 0.37. That version bundles SQLite
@@ -92,13 +91,14 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     `expose_default_addresses` migration, which cannot be undone and records
     missing default addresses. `WalletWrite` requires `queue_recovery`;
   - opening a wallet database applies six more migrations that are not in
-    `zcash_client_sqlite 0.24.0` on crates.io and cannot be undone:
+    `zcash_client_sqlite 0.24.0` and cannot be undone:
     `ironwood_birthday_tree_size`, `orchard_ironwood_migration_minted_outputs`,
     `orchard_ironwood_migration_source_change`, `pq_transparent_pool_code`,
-    `sapling_ironwood_migration_tables` and `zip48_cosigners`;
+    `sapling_ironwood_migration_tables` and `zip48_cosigners`. librustzcash can
+    still change them before the final `zcash_client_sqlite 0.25.0`;
   - `PoolType::Transparent` of `zcash_protocol` holds a `TransparentPool`, and
-    `PoolType::TRANSPARENT` is removed. The post-quantum keys that the release
-    has in `zcash_keys::keys::transparent::pq` are in `zcash_keys::keys::zip273`,
+    `PoolType::TRANSPARENT` is removed. The post-quantum keys that
+    `zcash_keys 0.18` has in `keys::transparent::pq` are in `keys::zip273`,
     and `TransparentReceiver::PqP2sh` is `TransparentReceiver::Zip273`;
   - the `unstable-pczt-v3` feature of `pczt` and `zcash_primitives` is
     removed: the PCZT v3 encoding is part of their stable API.
@@ -110,7 +110,7 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     (typecode `0x04`) now decodes, but a wallet database refuses to import an
     account with one. A Revision 0 key with such an item is still refused. A
     wallet database that already stores a key with such an item, which
-    `zcash_client_sqlite 0.24.0` on crates.io imports, no longer opens:
+    `zcash_client_sqlite 0.24.0` imports, no longer opens:
     `init_wallet_db` fails for the whole database and leaves it unchanged. Remove
     the account with the earlier version before the upgrade;
   - the wallet APIs of `zcash_client_backend` that name a transparent receiver

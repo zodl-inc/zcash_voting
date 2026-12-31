@@ -117,9 +117,13 @@ The LRZ backend uses one Ironwood dependency stack:
 
 - **`orchard 0.17`** from [zcash/orchard](https://github.com/zcash/orchard),
   with `unstable-voting-circuits` enabled for the governance proof paths.
-- **`pczt 0.11`, `zcash_client_backend 0.26`, `zcash_client_sqlite 0.24`,
-  `zcash_keys 0.18`, `zcash_primitives 0.32`, and `zcash_protocol 0.12`** from a
-  commit on librustzcash `main` that is not released yet.
+- **`pczt 0.12.0-pre.0`, `zcash_client_backend 0.27.0-pre.0`,
+  `zcash_client_sqlite 0.25.0-pre.0`, `zcash_keys 0.19.0-pre.0`,
+  `zcash_primitives 0.33.0-pre.0`, and `zcash_protocol 0.13.0-pre.0`** from
+  crates.io, each required exactly, because pre-releases promise no compatibility
+  with each other. A wallet that names a librustzcash crate itself requires the
+  same pre-release. librustzcash can still change the wallet database migrations
+  before its final releases, so open only throwaway wallets with this backend.
 - **`voting-circuits 0.14.0`** from
   [zodl-inc/voting-circuits](https://github.com/zodl-inc/voting-circuits)
   for the delegation and vote proof circuits.
@@ -127,13 +131,13 @@ The LRZ backend uses one Ironwood dependency stack:
 Both backends use `rusqlite 0.42`. A dependency graph links one SQLite, so a
 wallet that uses `rusqlite` itself has to use that version.
 
-The commits are in the `[patch.crates-io]` section of the root `Cargo.toml`.
-Cargo does not apply a dependency's patches, so a wallet copies entries from it
-to its own workspace root: three if it uses only the default Zakura backend, all
-nine if it uses `lrz` or offers both through its own features. With either
-backend, a wallet that names a crate of zakura-wallet-libraries itself, for example
-`zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`, adds an entry for
-it with the commit of `zakura-wallet-lib`.
+The `[patch.crates-io]` section of the root `Cargo.toml` has three entries with the
+commits of `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`. Cargo
+does not apply a dependency's patches, so a wallet copies the three entries to its
+own workspace root, with either backend or both. A wallet that names a crate of
+zakura-wallet-libraries itself, for example `zakura-client-backend`,
+`zakura-client-sqlite` or `zakura-pczt`, adds an entry for it with the commit of
+`zakura-wallet-lib`.
 [Patch entries to copy](docs/migrating-to-5.3.md#patch-entries-to-copy) lists
 them. A wallet with its own network type on `lrz` also implements
 `zip315::Parameters` for it, as

@@ -22,7 +22,7 @@ voting-crypto-deps = { version = "=0.4.0", default-features = false }
 # Zakura 4.0 publishes protocol as `zakura-protocol` with lib name `zcash_protocol`.
 # Packages select one of these through the `zakura` / `lrz` features.
 zcash_protocol = { version = "=4.0.0", package = "zakura-protocol", default-features = false }
-lrz_zcash_protocol = { version = "0.12", package = "zcash_protocol" }
+lrz_zcash_protocol = { version = "=0.13.0-pre.0", package = "zcash_protocol" }
 
 [profile.test.package.imt-tree]
 opt-level = 3
@@ -44,15 +44,16 @@ split-debuginfo = "unpacked"
 [profile.dev.package."*"]
 debug = false
 
-# The `lrz` backend is built on the librustzcash NU8 generation (orchard 0.17,
-# zcash_protocol 0.12, zcash_keys 0.18, zcash_primitives 0.32, zcash_client_backend 0.26,
-# zcash_client_sqlite 0.24, pczt 0.11), from a commit on librustzcash `main` that is not
-# released yet. Cargo does not apply a dependency's patches, so a consumer repeats these
-# entries in its own workspace root: the first three if it uses only the default backend, all
-# of them if it uses `lrz` or offers both backends through its own features. With either
-# backend, a consumer that names a crate of zakura-wallet-libraries itself, for example
-# `zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`, adds an entry for it with
-# the revision of `zakura-wallet-lib`.
+# The `lrz` backend is built on the librustzcash NU8 generation: orchard 0.17 and the
+# pre-releases zcash_protocol 0.13.0-pre.0, zcash_keys 0.19.0-pre.0, zcash_primitives
+# 0.33.0-pre.0, zcash_client_backend 0.27.0-pre.0, zcash_client_sqlite 0.25.0-pre.0 and pczt
+# 0.12.0-pre.0, all from crates.io. Pre-releases promise no compatibility with each other, so
+# this workspace and `zakura-wallet-lib` require them exactly.
+#
+# Cargo does not apply a dependency's patches, so a consumer repeats these three entries in its
+# own workspace root, with either backend or both. A consumer that names a crate of
+# zakura-wallet-libraries itself, for example `zakura-client-backend`, `zakura-client-sqlite`
+# or `zakura-pczt`, adds an entry for it with the revision of `zakura-wallet-lib`.
 [patch.crates-io]
 # The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
 # 0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. The voting-circuits revision holds
@@ -63,18 +64,7 @@ debug = false
 # backend takes those three, and `zakura-filters`, `zakura-one-time-ivk` and
 # `zakura-pir-protocol` behind them, from the same revision. That revision moves them from
 # rusqlite 0.37 to 0.42, which `zcash_voting` needs, so a consumer of the default backend
-# repeats these three entries too.
-voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "9ce53be9841b3887fa134e4b1662e219d85414bb" }
-voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "9ce53be9841b3887fa134e4b1662e219d85414bb" }
-zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "e9fd8ddc483af4c515e3d328e83c4ea9d4329588" }
-# The librustzcash crates that this workspace names itself or reaches through
-# `zakura-wallet-lib`. The other librustzcash crates of the graph follow by path. A consumer
-# that copies these entries adds one with the same commit for each other librustzcash crate
-# that it names itself, or it links two copies of that crate. A released version replaces
-# them.
-pczt = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
-zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
-zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
-zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
-zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
-zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
+# repeats the entries too.
+voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "391c9763373333c45331f868155a52db15b3a649" }
+voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "391c9763373333c45331f868155a52db15b3a649" }
+zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "f1271c4578799a531d42b96b6cd6ce7974c84d8a" }

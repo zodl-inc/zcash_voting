@@ -210,24 +210,14 @@ jobs:
               'lrz = ["zcash_voting/lrz"]\n',
           }
           # Cargo does not apply a dependency's patches, so each consumer repeats the
-          # workspace root's `[patch.crates-io]` entries that the migration guide names for
-          # its backend, as a wallet has to. The LRZ consumer and the one that offers both
-          # backends repeat all of them. The Zakura consumer repeats those of the voting
-          # forks: the published `zakura-wallet-lib` leads to rusqlite 0.37, and
-          # `zcash_voting` needs 0.42. It also names a Zakura wallet crate itself, as a
-          # wallet does, so it adds an entry for that crate with the commit of
+          # workspace root's `[patch.crates-io]` entries, as a wallet has to with either
+          # backend or both: the published `zakura-wallet-lib` leads to rusqlite 0.37, and
+          # `zcash_voting` needs 0.42. The Zakura consumer also names a Zakura wallet crate
+          # itself, as a wallet does, so it adds an entry for that crate with the commit of
           # `zakura-wallet-lib`.
           root_patches = tomllib.loads((root / "Cargo.toml").read_text())["patch"]["crates-io"]
-          librustzcash = "https://github.com/zcash/librustzcash"
-          patches = {
-              "gemini": root_patches,
-              "vizor": {
-                  package: source
-                  for package, source in root_patches.items()
-                  if source["git"] != librustzcash
-              }
-              | {"zakura-client-sqlite": root_patches["zakura-wallet-lib"]},
-              "both-backends": root_patches,
+          extra_patches = {
+              "vizor": {"zakura-client-sqlite": root_patches["zakura-wallet-lib"]},
           }
           for name, dependency in dependencies.items():
               consumer = consumers / name
@@ -249,9 +239,10 @@ jobs:
                   "use zcash_voting::wire::VotingRoundParams;\n"
                   "fn main() { let _ = std::mem::size_of::<VotingRoundParams>(); }\n"
               )
+              patches = root_patches | extra_patches.get(name, {})
               with (consumer / "Cargo.toml").open("a") as manifest:
                   manifest.write("\n[patch.crates-io]\n")
-                  for package, source in patches[name].items():
+                  for package, source in patches.items():
                       manifest.write(
                           f'{package} = {{ git = "{source["git"]}", rev = "{source["rev"]}" }}\n'
                       )
