@@ -5,6 +5,7 @@ pub(crate) use crate::backend::{
 use std::borrow::Borrow;
 
 use crate::{
+    backend::WalletParameters,
     shielded_protocol::VotingShieldedProtocol,
     storage::{queries, VotingDb},
     types::{Network, NoteInfo, VotingError, VotingRoundParams, WitnessData},
@@ -36,7 +37,7 @@ pub fn store_tree_state_and_generate_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observe_store_tree_state_and_generate_note_witnesses(
         db,
@@ -60,7 +61,7 @@ pub(crate) fn observe_store_tree_state_and_generate_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observations.bind_round_id(round_id);
 
@@ -108,7 +109,7 @@ pub fn generate_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observe_generate_note_witnesses(
         db,
@@ -128,7 +129,7 @@ pub(crate) fn observe_generate_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observations.bind_round_id(round_id);
 
@@ -258,7 +259,7 @@ fn validate_wallet_db_network_for_round<C, P, CL, R>(
     wallet_db: &WalletDb<C, P, CL, R>,
 ) -> Result<(), VotingError>
 where
-    P: Parameters,
+    P: WalletParameters,
 {
     let wallet_id = db.wallet_id();
     let conn = db.conn();
@@ -271,7 +272,7 @@ fn validate_wallet_network<C, P, CL, R>(
     wallet_db: &WalletDb<C, P, CL, R>,
 ) -> Result<(), VotingError>
 where
-    P: Parameters,
+    P: WalletParameters,
 {
     let wallet_network = wallet_db.params().network_type();
     if wallet_network != stored_network.network_type() {

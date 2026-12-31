@@ -5,6 +5,34 @@ voting-sidecar schema, and Rust 1.97 minimum. It moves the wallet facade from
 `zakura-wallet-lib 0.1.0-rc9.2` to `0.1.0-rc9.6`, which raises the minimum
 wallet crate versions on both backends. Read the section for your backend.
 
+This branch goes further than release 5.3.0 on both backends. Its package version
+stays `5.3.0`, so a client selects the branch with a `[patch.crates-io]` entry
+for `zcash_voting`. Start with [Patch entries to copy](#patch-entries-to-copy).
+
+## Patch entries to copy
+
+Cargo does not apply the patches of a dependency. A client copies entries of the
+`[patch.crates-io]` section in this workspace's root `Cargo.toml` into its own
+workspace root, with the same commits, and adds its own entry for `zcash_voting`:
+
+| Entries | Default Zakura backend | `lrz` backend |
+| --- | --- | --- |
+| `voting-circuits`, `voting-crypto-deps`, `zakura-wallet-lib` | copy | copy |
+| `pczt`, `zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys`, `zcash_primitives`, `zcash_protocol` | not needed | copy |
+| Every other librustzcash crate that the client names itself, for example `zcash_address` or `zip321` | not needed | add, with the librustzcash commit |
+
+`zcash_voting` requires `rusqlite 0.42`. A dependency graph links one SQLite, and
+the wallet crates on crates.io, of both backends, need `rusqlite` 0.37. So:
+
+- without these entries, Cargo finds no version of `libsqlite3-sys` that fits and
+  stops. A client that uses `rusqlite` itself moves to 0.42 too;
+- when an `lrz` client leaves out `zcash_protocol`, or another librustzcash crate
+  that it names, the build has two copies of that crate, whose types differ.
+  Without the entry for `zcash_protocol`, `zcash_voting` itself does not compile.
+
+Do not mix instances of the wallet types from different sources. The entries go
+once releases of these crates exist that work together.
+
 ## Wallet crates follow the facade
 
 `zcash_voting::backend` re-exports the wallet crates selected by
@@ -51,55 +79,64 @@ precomputed sighash data. Consult the upstream changelogs for the full list.
 ### LRZ backend on the NU8 release generation
 
 This branch moves the `lrz` backend from the stable releases in the table above
-to the librustzcash NU8 generation. The package version stays
-`5.3.0`, so a client selects the branch with a `[patch.crates-io]` entry for
-`zcash_voting`.
+to the librustzcash NU8 generation, at a commit on librustzcash `main` that is
+not released yet.
 
 | Dependency | Version | Source |
 | --- | --- | --- |
 | orchard | 0.17 | crates.io |
-| zcash_protocol | 0.12 | crates.io |
-| zcash_keys | 0.18 | crates.io |
-| zcash_primitives | 0.32 | crates.io |
-| zcash_client_backend | 0.26 | crates.io |
-| zcash_client_sqlite | 0.24 | crates.io |
-| pczt | 0.11 | crates.io |
-| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, commit `c423a032` |
-| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, commit `c423a032` |
-| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `a794b836` |
+| rusqlite | 0.42 | crates.io |
+| zcash_protocol | 0.12 | zcash/librustzcash, commit `c10877be` |
+| zcash_keys | 0.18 | zcash/librustzcash, commit `c10877be` |
+| zcash_primitives | 0.32 | zcash/librustzcash, commit `c10877be` |
+| zcash_client_backend | 0.26 | zcash/librustzcash, commit `c10877be` |
+| zcash_client_sqlite | 0.24 | zcash/librustzcash, commit `c10877be` |
+| pczt | 0.11 | zcash/librustzcash, commit `c10877be` |
+| voting-circuits | 0.14.0 | zodl-inc/voting-circuits, commit `9ce53be9` |
+| voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, commit `9ce53be9` |
+| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `551389f3` |
 
-The librustzcash crates of the NU8 generation now resolve from crates.io:
-`zcash_protocol`, `zcash_keys`, `zcash_primitives` and `orchard` at the versions
-in the table, and `zcash_client_backend`, `zcash_client_sqlite` and `pczt` at
-their releases built on that generation. The requirements are carets on those
-versions, so the workspace root patches only the three voting forks.
+A client copies all nine entries, as in
+[Patch entries to copy](#patch-entries-to-copy). The librustzcash crates that
+this workspace reaches only through the crates above, `zcash_address`,
+`zcash_transparent`, `zcash_encoding`, `zcash_pool_migration`, `zip321`,
+`equihash` and `f4jumble`, come from the same commit without an entry.
 
 The published `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`
 releases require orchard 0.16 for the `lrz` backend; the two forks hold the same
 releases with the `lrz` requirements moved. The three verification-key
 fingerprints of `voting-circuits` are unchanged.
 
-Cargo does not apply the patches of a dependency. A client must copy the three
-fork entries of the `[patch.crates-io]` section in this workspace's root
-`Cargo.toml` into its own workspace root, with the same commits, and add its own
-entry for `zcash_voting`. Do not mix instances of the wallet types from
-different sources.
-
-The librustzcash crates that this workspace reaches only through the crates
-above, `zcash_address`, `zcash_transparent`, `zcash_encoding`,
-`zcash_pool_migration`, `zip321`, `equihash` and `f4jumble`, also resolve from
-crates.io. A client that names one of those crates itself should stay on the
-same release line.
-
-A client of the default Zakura backend needs the entries too. `zakura-wallet-lib`
-names `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path,
-so `Cargo.lock` records them, and `zakura-filters`, `zakura-one-time-ivk` and
-`zakura-pir-protocol` behind them, at the patched revision. Their sources are
-those of the published releases. Without the patch, Cargo drops those lock
-entries and resolves newer Zakura releases that do not build together.
-
 Source changes a client can see:
 
+- The network of a `WalletDb` that a client passes to voting has the bound
+  `zcash_voting::backend::WalletParameters`. On this backend that is
+  `zcash_protocol::consensus::Parameters` and
+  `zcash_protocol::zip315::Parameters`. `zcash_voting::Network` and the networks
+  of `zcash_protocol` have both. A client with its own network type implements
+  the second trait, which returns the ZIP 315 address epoch at a height:
+
+  ```rust
+  impl zip315::Parameters for MyNetwork {
+      fn epoch(&self, height: BlockHeight) -> Option<zip315::Epoch> {
+          match self {
+              Self::Main => consensus::Network::MainNetwork.epoch(height),
+              Self::Test => consensus::Network::TestNetwork.epoch(height),
+          }
+      }
+  }
+  ```
+
+  A client's own function that is generic over that network and calls voting
+  takes `WalletParameters` as its bound, instead of `consensus::Parameters`. It
+  then compiles on both backends.
+- From NU8 on, librustzcash shows an account with an Orchard key at an address
+  without a Sapling receiver. Opening a wallet database applies the
+  `expose_default_addresses` migration, which cannot be undone, so an older
+  version of the app must not open the wallet afterwards.
+- `PoolType::Transparent` holds a `TransparentPool`, and `PoolType::TRANSPARENT`
+  is removed. The changelog of `zakura-wallet-lib` at the pinned commit lists
+  the other changes of the re-exported crates.
 - `UnifiedSpendingKey::orchard` returns an `Option` in these librustzcash
   releases.
 - `extract_pczt_sighash` returns `VotingError::InvalidInput` for a version 7
@@ -126,6 +163,24 @@ The default backend now requires these Zakura wallet releases:
 | zakura-client-backend | 0.1.0-rc9.6 |
 | zakura-client-sqlite | 0.1.0-rc9.6 |
 | zakura-pczt | 0.1.0-rc9 |
+
+This branch takes `zakura-wallet-lib`, and with it the three wallet crates in the
+table, from zodl-inc/zakura-wallet-libraries at commit `551389f3`. A client
+copies three entries, as in [Patch entries to copy](#patch-entries-to-copy).
+Against the releases in the table, that commit changes:
+
+- `zakura-client-sqlite` uses `rusqlite 0.42`, so a client that uses `rusqlite`
+  itself moves to 0.42.
+- `WalletDb::transactionally_with_extension` replaces a SQLite authorizer that
+  the app has set on the connection, and does not restore it.
+- The Tor client of `zakura-client-backend` uses `arti-client 0.49`. The feature
+  `tor` uses the `aws-lc-rs` provider of Rustls instead of `ring`. `tor-ring`
+  keeps `ring`, and `tor-custom-provider` leaves the choice to the app.
+
+Voting's functions that take a `WalletDb` have the bound
+`zcash_voting::backend::WalletParameters`. On this backend every type with
+`zcash_protocol::consensus::Parameters` has it, so nothing changes for a client
+that builds for this backend alone.
 
 The Zakura Common 4.0.0 crates, `voting-circuits 0.14.0`,
 `voting-crypto-deps 0.4.0`, `vote-commitment-tree 0.8.1`, and

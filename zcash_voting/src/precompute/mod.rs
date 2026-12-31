@@ -19,6 +19,7 @@ use std::sync::Arc;
 use zcash_client_sqlite::WalletDb;
 
 use crate::{
+    backend::WalletParameters,
     note_bundling::BundlePolicy,
     round::VotingDb,
     types::{
@@ -64,7 +65,7 @@ pub fn note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observe_note_witnesses(
         db,
@@ -88,7 +89,7 @@ pub(crate) fn observe_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observations.bind_round_id(round_id);
 
@@ -138,7 +139,7 @@ pub fn stored_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observe_stored_note_witnesses(
         db,
@@ -160,7 +161,7 @@ pub(crate) fn observe_stored_note_witnesses<C, P, CL, R>(
 ) -> Result<Vec<WitnessData>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: zcash_protocol::consensus::Parameters,
+    P: WalletParameters,
 {
     observations.bind_round_id(round_id);
 

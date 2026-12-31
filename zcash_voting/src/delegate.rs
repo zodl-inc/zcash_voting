@@ -39,6 +39,7 @@ use crate::selection::{
     GatherDelegationWalletForTargetParams,
 };
 use crate::{
+    backend::WalletParameters,
     delegation_proof_coordination::{with_live_progress, DelegationProofIdentity},
     governance::BUNDLE_NOTE_SLOTS,
     precompute::PirPrecomputeReport,
@@ -570,7 +571,7 @@ pub fn prepare_delegation_bundle<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_prepare_delegation_bundle(
         voting_db,
@@ -588,7 +589,7 @@ pub(crate) fn observe_prepare_delegation_bundle<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.attributed(crate::ObservationAttribution {
         bundle_index: Some(params.bundle_index),
@@ -635,7 +636,7 @@ pub fn prepare_delegation_bundle_with_report<C, P, CL, R>(
 ) -> crate::OperationReport<Result<PreparedDelegationBundle, VotingError>>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let invocation = crate::ObservationScope::new(options).invocation();
     let operation_result =
@@ -666,7 +667,7 @@ pub fn prepare_delegation_bundle_for_target<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_prepare_delegation_bundle_for_target(
         voting_db,
@@ -684,7 +685,7 @@ pub(crate) fn observe_prepare_delegation_bundle_for_target<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.attributed(crate::ObservationAttribution {
         bundle_index: Some(params.bundle_index),
@@ -732,7 +733,7 @@ pub fn prepare_delegation_bundle_for_target_with_report<C, P, CL, R>(
 ) -> crate::OperationReport<Result<PreparedDelegationBundle, VotingError>>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let invocation = crate::ObservationScope::new(options).invocation();
     let operation_result = observe_prepare_delegation_bundle_for_target(
@@ -761,7 +762,7 @@ fn prepare_delegation_bundle_inner<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let lwd = params.lwd;
     let session_json = params.session_json;
@@ -1095,7 +1096,7 @@ impl PreparedDelegationBundle {
     ) -> Result<(), VotingError>
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         self.observe_ensure_witnesses(voting_db, wallet_db, &crate::ObservationScope::disabled())
     }
@@ -1108,7 +1109,7 @@ impl PreparedDelegationBundle {
     ) -> Result<(), VotingError>
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         let attributed = observations.attributed(crate::ObservationAttribution {
             bundle_index: Some(self.bundle_index),
@@ -1164,7 +1165,7 @@ impl PreparedDelegationBundle {
     ) -> Result<PreparedDelegationReport, VotingError>
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         self.observe_precompute(
             voting_db,
@@ -1183,7 +1184,7 @@ impl PreparedDelegationBundle {
     ) -> Result<PreparedDelegationReport, VotingError>
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         let attributed = observations.attributed(crate::ObservationAttribution {
             bundle_index: Some(self.bundle_index),
@@ -1232,7 +1233,7 @@ impl PreparedDelegationBundle {
     ) -> crate::OperationReport<Result<PreparedDelegationReport, VotingError>>
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         let invocation = crate::ObservationScope::new(options).invocation();
         let operation_result =
@@ -1742,7 +1743,7 @@ pub fn load_account_keys<C, P, CL, R>(
 ) -> Result<DelegationAccountKeys, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_load_account_keys(db, account_uuid, &crate::ObservationScope::disabled())
 }
@@ -1754,7 +1755,7 @@ pub(crate) fn observe_load_account_keys<C, P, CL, R>(
 ) -> Result<DelegationAccountKeys, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.clone();
     let observation_stage = attributed_observations.stage("delegate::load_account_keys");

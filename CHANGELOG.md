@@ -10,12 +10,46 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 - LRZ clients: the `lrz` backend is built on the librustzcash NU8 release
   generation (`orchard 0.17`, `zcash_protocol 0.12`, `zcash_keys 0.18`,
-  `zcash_primitives 0.32`), required with carets on the released versions.
-  `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11
-  resolve from crates.io with the rest of that generation. A client of either
-  backend repeats the three fork entries of the workspace root's
-  `[patch.crates-io]` section. See
-  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation).
+  `zcash_primitives 0.32`, `zcash_client_backend 0.26`, `zcash_client_sqlite
+  0.24`, `pczt 0.11`), required with carets. The workspace takes these
+  librustzcash crates from librustzcash `main` at
+  `c10877be9917a84733746c315507bb23fe33157e`, which is not released yet. The
+  releases on crates.io do not work: they need `rusqlite` 0.37 and lack the ZIP
+  315 address epochs.
+- Both backends: a client repeats entries of the workspace root's
+  `[patch.crates-io]` section, because Cargo does not apply the patches of a
+  dependency. A client of the default Zakura backend repeats the three entries
+  of the voting forks, and a client of the `lrz` backend all nine. An LRZ client
+  adds an entry with the same commit for each other librustzcash crate that it
+  names itself. See
+  [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#patch-entries-to-copy).
+- Both backends: `zcash_voting` requires `rusqlite 0.42`, with its feature
+  `fallible_uint`, and no longer accepts 0.37. That version bundles SQLite
+  3.54.1, which has the fix for RUSTSEC-2026-0459. A dependency graph links one
+  SQLite, so a client that uses `rusqlite` itself moves to 0.42 too.
+- Both backends: functions that take a `WalletDb`, and `WalletDbOpener::Params`,
+  bound its network by the new trait `zcash_voting::backend::WalletParameters`
+  instead of `zcash_protocol::consensus::Parameters`. It has no methods and a
+  blanket implementation:
+  - on `lrz` it stands for `consensus::Parameters` and
+    `zcash_protocol::zip315::Parameters`. A client with its own network type
+    implements the second trait for it. `zcash_voting::Network` implements it
+    with the epochs of librustzcash's networks. NU8 has no activation height on
+    regtest in this crate, so regtest stays in the epoch before it;
+  - on the default backend it stands for `consensus::Parameters` alone, so a
+    client with its own network type changes nothing;
+  - a client's own function that is generic over the network of a `WalletDb`
+    and calls voting takes `WalletParameters` as its bound. On `lrz` it has to,
+    on the default backend the old bound still compiles.
+- Zakura clients: the wallet crates behind the default backend move with the
+  pinned `zakura-wallet-lib`:
+  - `zakura-client-sqlite` moves to `rusqlite 0.42`. A connection on which the
+    app has set a SQLite authorizer loses it when the app calls
+    `WalletDb::transactionally_with_extension`;
+  - the Tor client of `zakura-client-backend` moves to `arti-client 0.49`. Its
+    feature `tor` uses the `aws-lc-rs` provider of Rustls instead of `ring`;
+    `tor-ring` keeps `ring`, and `tor-custom-provider` leaves the choice to the
+    app. Voting enables none of them.
 - LRZ clients: the librustzcash crates of the NU8 release generation change
   behaviour that voting and a client sharing their types see:
   - the `pczt` Signer also checks the note commitment of an output whose
@@ -37,16 +71,27 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     `register_pq_spending_key`. Opening a wallet database applies the new
     `pq_address_history`, `pq_spending_keys` and `v_transactions_pq`
     migrations;
+  - `WalletDb` implements `WalletRead` and `WalletWrite`, and `init_wallet_db`
+    accepts a network, only with `zcash_protocol::zip315::Parameters`.
+    `WalletRead` requires `get_default_address` and
+    `get_last_generated_address`, which select the address to show by block
+    height. From NU8 on, that address has no Sapling receiver when the account
+    has an Orchard key. Opening a wallet database applies the new
+    `expose_default_addresses` migration, which cannot be undone and records
+    missing default addresses. `WalletWrite` requires `queue_recovery`;
+  - `PoolType::Transparent` of `zcash_protocol` holds a `TransparentPool`, and
+    `PoolType::TRANSPARENT` is removed. The post-quantum keys that the release
+    has in `zcash_keys::keys::transparent::pq` are in `zcash_keys::keys::zip273`,
+    and `TransparentReceiver::PqP2sh` is `TransparentReceiver::Zip273`;
   - the `unstable-pczt-v3` feature of `pczt` and `zcash_primitives` is
     removed: the PCZT v3 encoding is part of their stable API.
   - decoding a Bech32 or Bech32m address, viewing key or extended key with
     nonzero or more than 4 trailing padding bits now fails. Voting decodes the
     UFVK of each selected note when it builds the delegation, so a wallet that
     stored such a UFVK now gets `VotingError::Internal` there;
-  - a Unified Full Viewing Key of any revision, or a Revision 0 Unified
-    Incoming Viewing Key, that holds an item of typecode `0x04` now decodes,
-    keeping that item as unknown; it was refused before. Voting uses only the
-    Orchard item of the UFVK, so such a key now votes with its Orchard notes;
+  - a Revision 2 Unified Full Viewing Key that holds a post-quantum item
+    (typecode `0x04`) now decodes, but a wallet database refuses to import an
+    account with one. A Revision 0 key with such an item is still refused;
   - the wallet APIs of `zcash_client_backend` that name a transparent receiver
     take or return `zcash_keys::address::TransparentReceiver` instead of
     `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
@@ -80,12 +125,6 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 - LRZ clients: a voting snapshot on the NU8 branch is accepted as an Ironwood
   snapshot, like one on NU6.3 or NU7. The delegation transaction keeps its
   fixed version 6 / NU6.3 signing profile. NU8 is not active on LRZ regtest.
-- LRZ clients: `zcash_voting` accepts any `rusqlite` from 0.37 to 0.42, so that
-  it links beside librustzcash crates on a newer `rusqlite`, as on librustzcash
-  `main`. A dependency graph holds one SQLite, so a client resolves one
-  `rusqlite` version for both. From 0.38 on, the client's graph has to enable
-  the `rusqlite` feature `fallible_uint`, as librustzcash `main` does, or
-  `zcash_voting` does not compile. The workspace's lock file stays on 0.37.
 - Voting no longer installs `ring` as the process-wide Rustls `CryptoProvider`.
   `HyperTransport`, `DirectRoute` and `lwd::open_channel` use the provider that
   the app has installed, and `ring` for their own connections when there is
@@ -104,9 +143,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     makes each request of a `HyperTransport` fail before dispatch. Building the
     transport panicked before. `lwd::open_channel` still panics inside Tonic
     with such a provider when the URL is an `https` one, as before.
-- The package version stays `5.3.0`. Apart from the Rustls provider, the default
-  Zakura backend is unchanged, and so are the circuits, the wire formats and the
-  voting-sidecar schema.
+- The package version stays `5.3.0`. The circuits and their verification keys, the
+  wire formats and the voting-sidecar schema are unchanged.
 
 ## v5.3.0
 

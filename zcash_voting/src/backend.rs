@@ -15,6 +15,49 @@ pub use ::lrz_zcash_protocol as zcash_protocol;
 #[cfg(feature = "zakura")]
 pub use ::zcash_protocol;
 
+/// The network parameters that reading a wallet database takes on the selected
+/// backend.
+///
+/// Each function of this crate that takes a `WalletDb` has this bound on the
+/// network of the database, so host code that is generic over it can call voting
+/// on either backend. It has no methods, and no one implements it by hand: every
+/// type with the traits below has it.
+///
+/// On this backend, `lrz`, a network type implements `consensus::Parameters`
+/// and `zip315::Parameters`, both of [`zcash_protocol`]. The second one says
+/// which defaults a wallet applies to a new address at a block height, and
+/// `WalletDb` reads and writes a wallet only with it. [`crate::Network`] and
+/// the networks of `zcash_protocol` have both.
+#[cfg(feature = "lrz")]
+pub trait WalletParameters:
+    zcash_protocol::consensus::Parameters + zcash_protocol::zip315::Parameters
+{
+}
+
+#[cfg(feature = "lrz")]
+impl<P> WalletParameters for P where
+    P: zcash_protocol::consensus::Parameters + zcash_protocol::zip315::Parameters
+{
+}
+
+/// The network parameters that reading a wallet database takes on the selected
+/// backend.
+///
+/// Each function of this crate that takes a `WalletDb` has this bound on the
+/// network of the database, so host code that is generic over it can call voting
+/// on either backend. It has no methods, and no one implements it by hand: every
+/// type with the trait below has it.
+///
+/// On this backend, `zakura`, a network type implements
+/// `consensus::Parameters` of [`zcash_protocol`]. The `lrz` backend requires
+/// `zip315::Parameters` as well. [`crate::Network`] and the networks of
+/// `zcash_protocol` have what the backend requires.
+#[cfg(feature = "zakura")]
+pub trait WalletParameters: zcash_protocol::consensus::Parameters {}
+
+#[cfg(feature = "zakura")]
+impl<P> WalletParameters for P where P: zcash_protocol::consensus::Parameters {}
+
 /// Builds a non-expiring unified address containing only the supplied Orchard receiver.
 pub(crate) fn orchard_unified_address(
     receiver: orchard::Address,

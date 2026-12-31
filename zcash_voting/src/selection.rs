@@ -9,6 +9,7 @@ use std::borrow::Borrow;
 use crate::shielded_protocol::VotingShieldedProtocol;
 use crate::storage::VotingDb;
 use crate::{
+    backend::WalletParameters,
     delegate::DelegationKeys,
     types::{
         Network, NoteInfo, NoteRef, RoundBoundVotingHotkeyTarget, SelectedNotes, VotingError,
@@ -73,7 +74,7 @@ pub fn select_notes_with_wallet_db<C, P, CL, R>(
 ) -> Result<SelectedNotes, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_select_notes_with_wallet_db(
         wallet_db,
@@ -95,7 +96,7 @@ pub(crate) fn observe_select_notes_with_wallet_db<C, P, CL, R>(
 ) -> Result<SelectedNotes, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.clone();
     let observation_stage = attributed_observations.stage("selection::select_notes_with_wallet_db");
@@ -221,7 +222,7 @@ pub fn select_snapshot_notes<C, P, CL, R>(
 ) -> Result<SelectedNotes, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_select_snapshot_notes(
         db,
@@ -241,7 +242,7 @@ pub(crate) fn observe_select_snapshot_notes<C, P, CL, R>(
 ) -> Result<SelectedNotes, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.clone();
     let observation_stage = attributed_observations.stage("selection::select_snapshot_notes");
@@ -276,7 +277,7 @@ pub fn select_snapshot_note_infos<C, P, CL, R>(
 ) -> Result<Vec<NoteInfo>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_select_snapshot_note_infos(
         db,
@@ -294,7 +295,7 @@ pub(crate) fn observe_select_snapshot_note_infos<C, P, CL, R>(
 ) -> Result<Vec<NoteInfo>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.clone();
     let observation_stage = attributed_observations.stage("selection::select_snapshot_note_infos");
@@ -334,7 +335,7 @@ pub fn gather_delegation_wallet_inputs<C, P, CL, R>(
 ) -> Result<DelegationWalletInputs, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     observe_gather_delegation_wallet_inputs(params, &crate::ObservationScope::disabled())
 }
@@ -345,7 +346,7 @@ pub(crate) fn observe_gather_delegation_wallet_inputs<C, P, CL, R>(
 ) -> Result<DelegationWalletInputs, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let attributed_observations = observations.clone();
     let observation_stage =
@@ -394,7 +395,7 @@ pub(crate) fn gather_delegation_wallet_inputs_for_target<C, P, CL, R>(
 ) -> Result<DelegationWalletInputs, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     gather_delegation_wallet_inputs_impl(
         GatherDelegationWalletCommonParams {
@@ -472,7 +473,7 @@ fn gather_delegation_wallet_inputs_impl<C, P, CL, R>(
 ) -> Result<DelegationWalletInputs, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     if params.scanned_height < params.snapshot_height {
         return Err(VotingError::InvalidInput {
@@ -520,7 +521,7 @@ fn select_snapshot_note_entries<C, P, CL, R>(
 ) -> Result<Vec<SnapshotNote>, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let account_id = parse_account_uuid(account_uuid)?;
     let snapshot_block_height = u32::try_from(snapshot_height)
@@ -648,7 +649,7 @@ pub(crate) fn wallet_fully_scanned_height<C, P, CL, R>(
 ) -> Result<u64, VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let height = match wallet_db
         .block_fully_scanned()
@@ -674,7 +675,7 @@ fn ensure_wallet_scanned_to_snapshot<C, P, CL, R>(
 ) -> Result<(), VotingError>
 where
     C: Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let scanned_height = wallet_fully_scanned_height(wallet_db)?;
     if scanned_height >= snapshot_height {
@@ -904,7 +905,7 @@ mod tests {
     fn summary_fully_scanned_height<C, P, CL, R>(wallet_db: &WalletDb<C, P, CL, R>) -> u64
     where
         C: Borrow<rusqlite::Connection>,
-        P: Parameters,
+        P: WalletParameters,
     {
         wallet_db
             .get_wallet_summary(

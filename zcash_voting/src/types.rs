@@ -14,6 +14,8 @@ use zcash_keys::keys::UnifiedFullViewingKey;
 use zcash_protocol::consensus::{
     self, BlockHeight, Network as ZcashNetwork, NetworkType, NetworkUpgrade, Parameters,
 };
+#[cfg(feature = "lrz")]
+use zcash_protocol::zip315;
 use zeroize::Zeroizing;
 
 use crate::governance::BUNDLE_NOTE_SLOTS;
@@ -368,6 +370,21 @@ impl Parameters for Network {
                 #[cfg(feature = "lrz")]
                 NetworkUpgrade::Nu8 => None,
             },
+        }
+    }
+}
+
+#[cfg(feature = "lrz")]
+impl zip315::Parameters for Network {
+    fn epoch(&self, height: BlockHeight) -> Option<zip315::Epoch> {
+        match self {
+            Self::Mainnet => ZcashNetwork::MainNetwork.epoch(height),
+            Self::Testnet => ZcashNetwork::TestNetwork.epoch(height),
+            // The rule of the public networks at the heights above: Sapling and
+            // NU5 activate in the same block, and NU8 in none.
+            Self::Regtest => self
+                .is_nu_active(NetworkUpgrade::Nu5, height)
+                .then_some(zip315::Epoch::Zip252),
         }
     }
 }
@@ -1430,7 +1447,10 @@ pub fn validate_notes_for_round(notes: &[NoteInfo]) -> Result<(), VotingError> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "lrz")]
+    mod address_epochs;
     mod error_kind;
+    mod wallet_parameters;
 
     use super::*;
     use crate::governance::BALLOT_DIVISOR;

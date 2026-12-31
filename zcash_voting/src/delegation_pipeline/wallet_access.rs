@@ -2,9 +2,7 @@
 
 use std::borrow::Borrow;
 
-use zcash_protocol::consensus::Parameters;
-
-use crate::backend::zcash_client_sqlite;
+use crate::backend::{zcash_client_sqlite, WalletParameters};
 use zcash_client_sqlite::WalletDb;
 
 use crate::types::{Network, VotingError};
@@ -15,7 +13,7 @@ use crate::types::{Network, VotingError};
 /// stage on the thread that needs it instead of holding one across stages.
 pub trait WalletDbOpener: Send + Sync {
     type Conn: Borrow<rusqlite::Connection>;
-    type Params: Parameters;
+    type Params: WalletParameters;
     type Clock;
     type Rng;
 

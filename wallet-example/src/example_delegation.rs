@@ -6,8 +6,9 @@ use voting_crypto_deps::pasta_curves::group::ff::PrimeField;
 
 use voting_crypto_deps::zip32::{fingerprint::SeedFingerprint, AccountId};
 use zcash_keys::keys::UnifiedSpendingKey;
-use zcash_protocol::consensus::Parameters;
-use zcash_voting::backend::{orchard, pasta_curves, zcash_client_sqlite, zcash_keys};
+use zcash_voting::backend::{
+    orchard, pasta_curves, zcash_client_sqlite, zcash_keys, WalletParameters,
+};
 use zcash_voting::delegate::ResolveDelegationLwdParams;
 use zcash_voting::prelude::{
     export_delegation_capability, gather_delegation_lwd_inputs, import_delegation_capability,
@@ -144,7 +145,7 @@ pub async fn prepare_delegation_bundle<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle>
 where
     C: std::borrow::Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let lwd_inputs = gather_delegation_lwd_inputs(ResolveDelegationLwdParams {
         lightwalletd_url: request.lightwalletd_url,
@@ -182,7 +183,7 @@ pub async fn prepare_delegation_bundle_for_public_target<C, P, CL, R>(
 ) -> Result<PreparedDelegationBundle>
 where
     C: std::borrow::Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let lwd_inputs = gather_delegation_lwd_inputs(ResolveDelegationLwdParams {
         lightwalletd_url: request.lightwalletd_url,
@@ -275,7 +276,7 @@ pub fn precompute_delegation_bundle<C, P, CL, R>(
 ) -> Result<PreparedDelegationReport>
 where
     C: std::borrow::Borrow<rusqlite::Connection>,
-    P: Parameters,
+    P: WalletParameters,
 {
     let pir = pir_fleet(pir_layout, pir_server_url)?;
     pir.with_failover(|session| prepared.precompute(voting_db, wallet_db, session))
