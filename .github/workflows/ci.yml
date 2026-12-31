@@ -198,7 +198,8 @@ jobs:
           consumers = pathlib.Path(os.environ["CONSUMER_DIR"])
           dependencies = {
               "gemini": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}", default-features = false, features = ["lrz"] }}',
-              "vizor": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}" }}',
+              "vizor": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}" }}\n'
+              'zakura-client-sqlite = "0.1.0-rc9.6"',
               "both-backends": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}", default-features = false }}',
           }
           # Cargo resolves all features of a workspace's own crates, so a consumer that
@@ -213,7 +214,9 @@ jobs:
           # its backend, as a wallet has to. The LRZ consumer and the one that offers both
           # backends repeat all of them. The Zakura consumer repeats those of the voting
           # forks: the published `zakura-wallet-lib` leads to rusqlite 0.37, and
-          # `zcash_voting` needs 0.42.
+          # `zcash_voting` needs 0.42. It also names a Zakura wallet crate itself, as a
+          # wallet does, so it adds an entry for that crate with the commit of
+          # `zakura-wallet-lib`.
           root_patches = tomllib.loads((root / "Cargo.toml").read_text())["patch"]["crates-io"]
           librustzcash = "https://github.com/zcash/librustzcash"
           patches = {
@@ -222,7 +225,8 @@ jobs:
                   package: source
                   for package, source in root_patches.items()
                   if source["git"] != librustzcash
-              },
+              }
+              | {"zakura-client-sqlite": root_patches["zakura-wallet-lib"]},
               "both-backends": root_patches,
           }
           for name, dependency in dependencies.items():
@@ -295,11 +299,6 @@ jobs:
               )
           PY
           cargo check --manifest-path "$CONSUMER_DIR/gemini/Cargo.toml"
-          # The Zakura consumer builds with this repository's Cargo.lock. zakura-wallet-lib
-          # 0.1.0-rc9.6 does not pin zakura-client-backend, zakura-client-sqlite or zakura-pczt,
-          # so a fresh resolution takes their releases of 2026-11-11, built on the Zakura 5.4.0
-          # crates, next to the 4.0.0 ones this version uses, and that mix does not compile.
-          cp Cargo.lock "$CONSUMER_DIR/vizor/Cargo.lock"
           cargo check --manifest-path "$CONSUMER_DIR/vizor/Cargo.toml"
           cargo check --manifest-path "$CONSUMER_DIR/both-backends/Cargo.toml"
           cargo check --manifest-path "$CONSUMER_DIR/both-backends/Cargo.toml" \

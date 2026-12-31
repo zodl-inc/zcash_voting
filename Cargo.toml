@@ -49,11 +49,16 @@ debug = false
 # zcash_client_sqlite 0.24, pczt 0.11), from a commit on librustzcash `main` that is not
 # released yet. Cargo does not apply a dependency's patches, so a consumer repeats these
 # entries in its own workspace root: the first three if it uses only the default backend, all
-# of them if it uses `lrz` or offers both backends through its own features.
+# of them if it uses `lrz` or offers both backends through its own features. With either
+# backend, a consumer that names `zakura-client-backend`, `zakura-client-sqlite` or
+# `zakura-pczt` itself adds an entry for each of them, with the revision of
+# `zakura-wallet-lib`.
 [patch.crates-io]
 # The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
-# 0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
-# releases with the `lrz` requirements moved to that generation. `zakura-wallet-lib` names
+# 0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. The voting-circuits revision holds
+# the same releases with the `lrz` requirements moved to that generation. The
+# zakura-wallet-libraries revision moves them too, and also brings unreleased changes of the
+# default backend: rusqlite 0.42 and a newer Tor client. `zakura-wallet-lib` names
 # `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` by path, so the default
 # backend takes those three, and `zakura-filters`, `zakura-one-time-ivk` and
 # `zakura-pir-protocol` behind them, from the same revision. That revision moves them from

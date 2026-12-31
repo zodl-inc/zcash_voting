@@ -20,6 +20,7 @@ workspace root, with the same commits, and adds its own entry for `zcash_voting`
 | `voting-circuits`, `voting-crypto-deps`, `zakura-wallet-lib` | copy | copy |
 | `pczt`, `zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys`, `zcash_primitives`, `zcash_protocol` | not needed | copy |
 | Every other librustzcash crate that the client names itself, for example `zcash_address` or `zip321` | not needed | add, with the librustzcash commit |
+| Every Zakura wallet crate that the client names itself: `zakura-client-backend`, `zakura-client-sqlite`, `zakura-pczt` | add, with the commit of `zakura-wallet-lib` | add, with the commit of `zakura-wallet-lib` |
 
 A client offers a choice of both when a crate of its workspace has a feature that
 enables `zcash_voting/lrz`. Cargo resolves all features of the workspace's own
@@ -31,9 +32,13 @@ the wallet crates on crates.io, of both backends, need `rusqlite` 0.37. So:
 
 - without these entries, Cargo finds no version of `libsqlite3-sys` that fits and
   stops. A client that uses `rusqlite` itself moves to 0.42 too;
-- when an `lrz` client leaves out `zcash_protocol`, or another librustzcash crate
-  that it names, the build has two copies of that crate, whose types differ.
-  Without the entry for `zcash_protocol`, `zcash_voting` itself does not compile.
+- a client that names `zakura-client-sqlite` without an entry for it gets the
+  same conflict, because the release on crates.io needs `rusqlite` 0.37;
+- when another wallet crate has no entry, Cargo can resolve, but the build has two
+  copies of that crate, whose types differ. Without the entry for
+  `zcash_protocol`, for example, `zcash_voting` does not compile with `lrz`;
+- without the entries for `voting-circuits` and `voting-crypto-deps`, the default
+  backend builds with the releases on crates.io. No error reports that.
 
 Do not mix instances of the wallet types from different sources. The entries go
 once releases of these crates exist that work together.
@@ -108,9 +113,13 @@ this workspace reaches only through the crates above, `zcash_address`,
 `equihash` and `f4jumble`, come from the same commit without an entry.
 
 The published `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`
-releases require orchard 0.16 for the `lrz` backend; the two forks hold the same
-releases with the `lrz` requirements moved. The three verification-key
-fingerprints of `voting-circuits` are unchanged.
+releases require orchard 0.16 for the `lrz` backend. The pinned commit of
+`voting-circuits` and `voting-crypto-deps` holds the same releases with the `lrz`
+requirements moved, and the three verification-key fingerprints of
+`voting-circuits` are unchanged. The pinned commit of `zakura-wallet-lib` moves
+the `lrz` requirements too, and brings changes that are in no release: `rusqlite
+0.42` for both backends, and a newer Tor client for the default one (see
+[Zakura backend](#zakura-backend)).
 
 Source changes a client can see:
 
@@ -122,6 +131,11 @@ Source changes a client can see:
   the second trait, which returns the ZIP 315 address epoch at a height:
 
   ```rust
+  use zcash_protocol::{
+      consensus::{self, BlockHeight},
+      zip315,
+  };
+
   impl zip315::Parameters for MyNetwork {
       fn epoch(&self, height: BlockHeight) -> Option<zip315::Epoch> {
           match self {
@@ -139,6 +153,10 @@ Source changes a client can see:
   without a Sapling receiver. Opening a wallet database applies the
   `expose_default_addresses` migration, which cannot be undone, so an older
   version of the app must not open the wallet afterwards.
+- A wallet database that already stores a Unified Full Viewing Key with a
+  post-quantum item (typecode `0x04`) no longer opens: `init_wallet_db` fails for
+  the whole database, not only for that account. See
+  [Existing wallet databases](#existing-wallet-databases).
 - `PoolType::Transparent` holds a `TransparentPool`, and `PoolType::TRANSPARENT`
   is removed. The changelog of `zakura-wallet-lib` at the pinned commit lists
   the other changes of the re-exported crates.
@@ -171,7 +189,8 @@ The default backend now requires these Zakura wallet releases:
 
 This branch takes `zakura-wallet-lib`, and with it the three wallet crates in the
 table, from zodl-inc/zakura-wallet-libraries at commit `551389f3`. A client
-copies three entries, as in [Patch entries to copy](#patch-entries-to-copy).
+copies three entries, and adds one with that commit for each Zakura wallet crate
+that it names itself, as in [Patch entries to copy](#patch-entries-to-copy).
 Against the releases in the table, that commit changes:
 
 - `zakura-client-sqlite` uses `rusqlite 0.42`, so a client that uses `rusqlite`
@@ -191,11 +210,15 @@ The Zakura Common 4.0.0 crates, `voting-circuits 0.14.0`,
 `voting-crypto-deps 0.4.0`, `vote-commitment-tree 0.8.1`, and
 `vote-commitment-tree-client 0.10.1` are unchanged from 5.2.0.
 
-Move direct dependencies on the Zakura wallet crates, including any
-`[patch.crates-io]` entries that point at a wallet-libraries commit, to
-releases compatible with the table above in the same change. An exact pin on
-an earlier release, such as `zakura-client-backend = "=0.1.0-rc9.4"`, does not
-resolve with 5.3.
+A client with a direct dependency on a Zakura wallet crate takes that crate from
+the same commit too, and not from crates.io:
+
+- add a `[patch.crates-io]` entry with commit `551389f3` for each of
+  `zakura-client-backend`, `zakura-client-sqlite` and `zakura-pczt` that it names,
+  with either backend. An entry that points at another wallet-libraries commit
+  moves to this one;
+- require a version that the one in the table above meets. An exact pin on another,
+  such as `zakura-client-backend = "=0.1.0-rc9.4"`, does not take the entry.
 
 The rc9.3 through rc9.6 releases change wallet APIs. `zcash_voting` itself does
 not use the changed APIs, so this matters only if your application calls them
@@ -231,6 +254,16 @@ databases from earlier development builds no longer open. Back up wallet
 databases before upgrading, and qualify an existing supported database through
 open, migration, synchronization, and voting round recovery before shipping.
 The voting sidecar database is unaffected.
+
+With the `lrz` backend, the application's `zcash_client_sqlite` upgrade applies
+the migrations, and an account can stop the database from opening.
+`zcash_client_sqlite 0.24.0` from crates.io imports a Unified Full Viewing Key
+that holds a post-quantum item (typecode `0x04`) and stores it. The commit that
+this branch pins refuses such a key, at import and in a stored account.
+`init_wallet_db` then fails with `Unable to parse UFVK for account ...` for the
+whole database. The failed upgrade changes nothing, so the earlier version of the
+application still opens the file. Remove such an account with that version before
+the upgrade.
 
 ## Staying on 5.2
 

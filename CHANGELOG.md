@@ -22,7 +22,10 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   entries of the voting forks. A client of the `lrz` backend repeats all nine,
   and so does one whose own features offer both backends, also when it builds
   the default one, because Cargo resolves both. Such a client adds an entry with
-  the same commit for each other librustzcash crate that it names itself. See
+  the same commit for each other librustzcash crate that it names itself. With
+  either backend, a client that names `zakura-client-backend`,
+  `zakura-client-sqlite` or `zakura-pczt` itself adds an entry for each of them,
+  with the commit of `zakura-wallet-lib`. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#patch-entries-to-copy).
 - Both backends: `zcash_voting` requires `rusqlite 0.42`, with its feature
   `fallible_uint`, and no longer accepts 0.37. That version bundles SQLite
@@ -69,9 +72,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   - `zcash_client_backend` and `zcash_client_sqlite` spend post-quantum
     transparent coins and report their history and balances. `WalletRead`
     requires `get_pq_receiver_for_index` and `WalletWrite` requires
-    `register_pq_spending_key`. Opening a wallet database applies the new
-    `pq_address_history`, `pq_spending_keys` and `v_transactions_pq`
-    migrations;
+    `register_pq_spending_key`. The wallet spends such a coin of an account with a
+    spending key once the public key of the coin's receiver is registered, and
+    only in a version 7 transaction, so not before NU8. Opening a wallet database
+    applies the new `pq_transparent_coins`, `pq_address_history`,
+    `pq_spending_keys` and `v_transactions_pq` migrations;
   - `WalletDb` implements `WalletRead` and `WalletWrite`, and `init_wallet_db`
     accepts a network, only with `zcash_protocol::zip315::Parameters`.
     `WalletRead` requires `get_default_address` and
@@ -80,6 +85,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     has an Orchard key. Opening a wallet database applies the new
     `expose_default_addresses` migration, which cannot be undone and records
     missing default addresses. `WalletWrite` requires `queue_recovery`;
+  - opening a wallet database applies six more migrations that are not in
+    `zcash_client_sqlite 0.24.0` on crates.io and cannot be undone:
+    `ironwood_birthday_tree_size`, `orchard_ironwood_migration_minted_outputs`,
+    `orchard_ironwood_migration_source_change`, `pq_transparent_pool_code`,
+    `sapling_ironwood_migration_tables` and `zip48_cosigners`;
   - `PoolType::Transparent` of `zcash_protocol` holds a `TransparentPool`, and
     `PoolType::TRANSPARENT` is removed. The post-quantum keys that the release
     has in `zcash_keys::keys::transparent::pq` are in `zcash_keys::keys::zip273`,
@@ -92,13 +102,15 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     stored such a UFVK now gets `VotingError::Internal` there;
   - a Revision 2 Unified Full Viewing Key that holds a post-quantum item
     (typecode `0x04`) now decodes, but a wallet database refuses to import an
-    account with one. A Revision 0 key with such an item is still refused;
+    account with one. A Revision 0 key with such an item is still refused. A
+    wallet database that already stores a key with such an item, which
+    `zcash_client_sqlite 0.24.0` on crates.io imports, no longer opens:
+    `init_wallet_db` fails for the whole database and leaves it unchanged. Remove
+    the account with the earlier version before the upgrade;
   - the wallet APIs of `zcash_client_backend` that name a transparent receiver
     take or return `zcash_keys::address::TransparentReceiver` instead of
-    `TransparentAddress`, and `zcash_client_sqlite` now stores, but does not
-    spend, an output paying one of the wallet's post-quantum P2SH receivers.
-    Opening a wallet database applies the new `pq_transparent_coins`
-    migration;
+    `TransparentAddress`, and `zcash_client_sqlite` now stores an output paying
+    one of the wallet's post-quantum P2SH receivers;
   - `zcash_client_backend::data_api::wallet::{propose_transfer,
     propose_standard_transfer_to_address, propose_send_max_transfer,
     propose_shielding, propose_shielding_coinbase, shield_transparent_funds}`
@@ -133,11 +145,12 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   Affects both backends:
   - an app that relied on voting to install `ring` now has to install a
     provider itself at its start, for example with
-    `rustls::crypto::ring::default_provider().install_default()`. Without one,
-    code outside voting that builds a Rustls configuration from the process
-    default, such as `ClientConfig::builder()`, panics when the dependency
-    graph enables the `aws-lc-rs` feature of `rustls` beside `ring`, which
-    voting enables;
+    `rustls::crypto::ring::default_provider().install_default()`. Rustls 0.23.48
+    and later mark that function as deprecated, because `ring` has no
+    post-quantum algorithms; it still works. Without a provider, code outside
+    voting that builds a Rustls configuration from the process default, such as
+    `ClientConfig::builder()`, panics when the dependency graph enables the
+    `aws-lc-rs` feature of `rustls` beside `ring`, which voting enables;
   - install the provider before the first `HyperTransport` is built. A
     transport keeps the provider that it was built with;
   - an installed provider from which Rustls cannot build a client configuration
