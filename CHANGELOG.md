@@ -55,7 +55,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     `tor-ring` keeps `ring`, and `tor-custom-provider` leaves the choice to the
     app. Voting enables none of them. The features also choose the provider of
     Tonic for direct TLS connections, but with voting in the build that stays
-    `ring` when the app has installed none;
+    `ring` until the app installs a provider or creates the Tor client, which
+    installs its own for the whole process;
   - the HTTP functions of that Tor client always send the `Host` header of the
     request URL, and discard one that the app sets.
 - LRZ clients: the librustzcash crates of the NU8 release generation change
@@ -76,11 +77,12 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   - `zcash_client_backend` and `zcash_client_sqlite` spend post-quantum
     transparent coins and report their history and balances. `WalletRead`
     requires `get_pq_receiver_for_index` and `WalletWrite` requires
-    `register_pq_spending_key`. The wallet spends such a coin of an account with a
-    spending key once the public key of the coin's receiver is registered, and
-    only in a version 7 transaction, so not before NU8. Opening a wallet database
-    applies the new `pq_transparent_coins`, `pq_address_history`,
-    `pq_spending_keys` and `v_transactions_pq` migrations;
+    `register_pq_spending_key`. A payment spends such a coin only when the app's
+    spend policy allows it and the app passes a signer for it. The account needs a
+    spending key, the public key of the coin's receiver has to be registered, and
+    the transaction has version 7, so not before NU8. Opening a wallet database
+    applies the new `pq_external_addresses`, `pq_transparent_coins`,
+    `pq_address_history`, `pq_spending_keys` and `v_transactions_pq` migrations;
   - `WalletDb` implements `WalletRead` and `WalletWrite`, and `init_wallet_db`
     accepts a network, only with `zcash_protocol::zip315::Parameters`.
     `WalletRead` requires `get_default_address` and

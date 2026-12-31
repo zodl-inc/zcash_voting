@@ -107,7 +107,7 @@ not released yet.
 | pczt | 0.11 | zcash/librustzcash, commit `c10877be` |
 | voting-circuits | 0.14.0 | zodl-inc/voting-circuits, commit `9ce53be9` |
 | voting-crypto-deps | 0.4.0 | zodl-inc/voting-circuits, commit `9ce53be9` |
-| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `ad917f55` |
+| zakura-wallet-lib | 0.1.0-rc9.6 | zodl-inc/zakura-wallet-libraries, commit `e9fd8ddc` |
 
 A client copies all nine entries, as in
 [Patch entries to copy](#patch-entries-to-copy). The librustzcash crates that
@@ -191,7 +191,7 @@ The default backend now requires these Zakura wallet releases:
 | zakura-pczt | 0.1.0-rc9 |
 
 This branch takes `zakura-wallet-lib`, and with it the three wallet crates in the
-table, from zodl-inc/zakura-wallet-libraries at commit `ad917f55`. A client
+table, from zodl-inc/zakura-wallet-libraries at commit `e9fd8ddc`. A client
 copies three entries, and adds one with that commit for each crate of
 zakura-wallet-libraries that it names itself, as in
 [Patch entries to copy](#patch-entries-to-copy).
@@ -205,9 +205,14 @@ Against the releases in the table, that commit changes:
   `tor` uses the `aws-lc-rs` provider of Rustls instead of `ring`. `tor-ring`
   keeps `ring`, and `tor-custom-provider` leaves the choice to the app.
 - `tor` and `tor-ring` also choose the provider that Tonic uses for direct TLS
-  connections when the app has installed none. With `zcash_voting` in the build
-  that stays `ring`: voting enables it for Tonic, and Tonic prefers it when it has
-  both. An app that wants `aws-lc-rs` there installs it for the process.
+  connections when the process has none. With `zcash_voting` in the build that is
+  `ring`: voting enables it for Tonic, and Tonic prefers it when it has both. It
+  stays so until the app installs a provider or creates the Tor client, which
+  installs its own for the whole process, with `tor` that is `aws-lc-rs`.
+- With `tor`, a build with `zcash_voting` links both providers. Another client of
+  the app that relies on the default provider of Rustls, for example one built with
+  `hyper-rustls`, then panics while the process has none. An app with such a client
+  installs a provider at its start, or enables `tor-ring` instead of `tor`.
 - The HTTP functions of the Tor client always send the `Host` header of the request
   URL, and discard one that the app sets.
 
@@ -223,7 +228,7 @@ The Zakura Common 4.0.0 crates, `voting-circuits 0.14.0`,
 A client with a direct dependency on a crate of zakura-wallet-libraries takes that
 crate from the same commit too, and not from crates.io:
 
-- add a `[patch.crates-io]` entry with commit `ad917f55` for each of them, for
+- add a `[patch.crates-io]` entry with commit `e9fd8ddc` for each of them, for
   example `zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`, with
   either backend. An entry that points at another wallet-libraries commit moves to
   this one;
@@ -270,8 +275,9 @@ the migrations, and an account can stop the database from opening.
 `zcash_client_sqlite 0.24.0` from crates.io imports a Unified Full Viewing Key
 that holds a post-quantum item (typecode `0x04`) and stores it. The commit that
 this branch pins refuses such a key, at import and in a stored account.
-`init_wallet_db` then fails with `Unable to parse UFVK for account ...` for the
-whole database. The failed upgrade changes nothing, so the earlier version of the
+`init_wallet_db` then fails for the whole database. The debug output of the error
+has `Unable to parse UFVK for account ...`; its message names only the migration
+adapter. The failed upgrade changes nothing, so the earlier version of the
 application still opens the file. Remove such an account with that version before
 the upgrade.
 

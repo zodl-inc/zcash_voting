@@ -66,7 +66,7 @@ debug = false
 # repeats these three entries too.
 voting-circuits = { git = "https://github.com/zodl-inc/voting-circuits", rev = "9ce53be9841b3887fa134e4b1662e219d85414bb" }
 voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev = "9ce53be9841b3887fa134e4b1662e219d85414bb" }
-zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "ad917f55df42b47ec9dbe657043a7803deedd9c5" }
+zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "e9fd8ddc483af4c515e3d328e83c4ea9d4329588" }
 # The librustzcash crates that this workspace names itself or reaches through
 # `zakura-wallet-lib`. The other librustzcash crates of the graph follow by path. A consumer
 # that copies these entries adds one with the same commit for each other librustzcash crate
