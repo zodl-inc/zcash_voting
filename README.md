@@ -129,9 +129,10 @@ wallet that uses `rusqlite` itself has to use that version.
 
 The commits are in the `[patch.crates-io]` section of the root `Cargo.toml`.
 Cargo does not apply a dependency's patches, so a wallet copies entries from it
-to its own workspace root: three for the default Zakura backend, all nine for
-`lrz`. [Patch entries to copy](docs/migrating-to-5.3.md#patch-entries-to-copy)
-lists them. A wallet with its own network type on `lrz` also implements
+to its own workspace root: three if it uses only the default Zakura backend, all
+nine if it uses `lrz` or offers both through its own features.
+[Patch entries to copy](docs/migrating-to-5.3.md#patch-entries-to-copy) lists
+them. A wallet with its own network type on `lrz` also implements
 `zip315::Parameters` for it, as
 `zcash_voting::backend::WalletParameters` requires.
 

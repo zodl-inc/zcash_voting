@@ -15,11 +15,16 @@ Cargo does not apply the patches of a dependency. A client copies entries of the
 `[patch.crates-io]` section in this workspace's root `Cargo.toml` into its own
 workspace root, with the same commits, and adds its own entry for `zcash_voting`:
 
-| Entries | Default Zakura backend | `lrz` backend |
+| Entries | Default Zakura backend only | `lrz` backend, or a choice of both |
 | --- | --- | --- |
 | `voting-circuits`, `voting-crypto-deps`, `zakura-wallet-lib` | copy | copy |
 | `pczt`, `zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys`, `zcash_primitives`, `zcash_protocol` | not needed | copy |
 | Every other librustzcash crate that the client names itself, for example `zcash_address` or `zip321` | not needed | add, with the librustzcash commit |
+
+A client offers a choice of both when a crate of its workspace has a feature that
+enables `zcash_voting/lrz`. Cargo resolves all features of the workspace's own
+crates, so such a client needs all the entries also for a build with the default
+backend.
 
 `zcash_voting` requires `rusqlite 0.42`. A dependency graph links one SQLite, and
 the wallet crates on crates.io, of both backends, need `rusqlite` 0.37. So:

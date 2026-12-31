@@ -199,12 +199,21 @@ jobs:
           dependencies = {
               "gemini": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}", default-features = false, features = ["lrz"] }}',
               "vizor": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}" }}',
+              "both-backends": f'zcash_voting = {{ git = "file://{root}", rev = "{revision}", default-features = false }}',
+          }
+          # Cargo resolves all features of a workspace's own crates, so a consumer that
+          # offers both backends has both in its graph, whichever one it builds.
+          features = {
+              "both-backends": 'default = ["zakura"]\n'
+              'zakura = ["zcash_voting/zakura"]\n'
+              'lrz = ["zcash_voting/lrz"]\n',
           }
           # Cargo does not apply a dependency's patches, so each consumer repeats the
           # workspace root's `[patch.crates-io]` entries that the migration guide names for
-          # its backend, as a wallet has to. The LRZ consumer repeats all of them. The Zakura
-          # consumer repeats those of the voting forks: the published `zakura-wallet-lib`
-          # leads to rusqlite 0.37, and `zcash_voting` needs 0.42.
+          # its backend, as a wallet has to. The LRZ consumer and the one that offers both
+          # backends repeat all of them. The Zakura consumer repeats those of the voting
+          # forks: the published `zakura-wallet-lib` leads to rusqlite 0.37, and
+          # `zcash_voting` needs 0.42.
           root_patches = tomllib.loads((root / "Cargo.toml").read_text())["patch"]["crates-io"]
           librustzcash = "https://github.com/zcash/librustzcash"
           patches = {
@@ -214,6 +223,7 @@ jobs:
                   for package, source in root_patches.items()
                   if source["git"] != librustzcash
               },
+              "both-backends": root_patches,
           }
           for name, dependency in dependencies.items():
               consumer = consumers / name
@@ -225,6 +235,8 @@ jobs:
           version = "0.0.0"
           edition = "2021"
 
+          [features]
+          {features.get(name, "")}
           [dependencies]
           {dependency}
           """
@@ -289,6 +301,9 @@ jobs:
           # crates, next to the 4.0.0 ones this version uses, and that mix does not compile.
           cp Cargo.lock "$CONSUMER_DIR/vizor/Cargo.lock"
           cargo check --manifest-path "$CONSUMER_DIR/vizor/Cargo.toml"
+          cargo check --manifest-path "$CONSUMER_DIR/both-backends/Cargo.toml"
+          cargo check --manifest-path "$CONSUMER_DIR/both-backends/Cargo.toml" \
+            --no-default-features --features lrz
       - name: Package voting crates
         run: |
           cargo package -p vote-commitment-tree --locked

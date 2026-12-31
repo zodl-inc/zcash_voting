@@ -48,7 +48,8 @@ debug = false
 # zcash_protocol 0.12, zcash_keys 0.18, zcash_primitives 0.32, zcash_client_backend 0.26,
 # zcash_client_sqlite 0.24, pczt 0.11), from a commit on librustzcash `main` that is not
 # released yet. Cargo does not apply a dependency's patches, so a consumer repeats these
-# entries in its own workspace root: the first three on either backend, the others on `lrz`.
+# entries in its own workspace root: the first three if it uses only the default backend, all
+# of them if it uses `lrz` or offers both backends through its own features.
 [patch.crates-io]
 # The published `voting-circuits` 0.14.0, `voting-crypto-deps` 0.4.0 and `zakura-wallet-lib`
 # 0.1.0-rc9.6 require orchard 0.16 for the `lrz` backend. These branches hold the same
@@ -63,8 +64,9 @@ voting-crypto-deps = { git = "https://github.com/zodl-inc/voting-circuits", rev 
 zakura-wallet-lib = { git = "https://github.com/zodl-inc/zakura-wallet-libraries", rev = "551389f35fd5f4044258d30b688af611f6be97cc" }
 # The librustzcash crates that this workspace names itself or reaches through
 # `zakura-wallet-lib`. The other librustzcash crates of the graph follow by path. A consumer
-# of `lrz` adds an entry with the same commit for each other librustzcash crate that it names
-# itself, or it links two copies of that crate. A released version replaces these entries.
+# that copies these entries adds one with the same commit for each other librustzcash crate
+# that it names itself, or it links two copies of that crate. A released version replaces
+# them.
 pczt = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
 zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
 zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }

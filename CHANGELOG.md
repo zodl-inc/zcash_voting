@@ -18,10 +18,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   315 address epochs.
 - Both backends: a client repeats entries of the workspace root's
   `[patch.crates-io]` section, because Cargo does not apply the patches of a
-  dependency. A client of the default Zakura backend repeats the three entries
-  of the voting forks, and a client of the `lrz` backend all nine. An LRZ client
-  adds an entry with the same commit for each other librustzcash crate that it
-  names itself. See
+  dependency. A client of only the default Zakura backend repeats the three
+  entries of the voting forks. A client of the `lrz` backend repeats all nine,
+  and so does one whose own features offer both backends, also when it builds
+  the default one, because Cargo resolves both. Such a client adds an entry with
+  the same commit for each other librustzcash crate that it names itself. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#patch-entries-to-copy).
 - Both backends: `zcash_voting` requires `rusqlite 0.42`, with its feature
   `fallible_uint`, and no longer accepts 0.37. That version bundles SQLite
