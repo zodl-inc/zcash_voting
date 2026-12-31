@@ -609,7 +609,9 @@ impl DirectRoute {
             ),
             Err(error) => Self {
                 client: Err(error),
-                enforces_connect_timeout: true,
+                // No connector, so no connection setup that a deadline bounds:
+                // each failure of this route is a definite answer.
+                enforces_connect_timeout: false,
             },
         }
     }

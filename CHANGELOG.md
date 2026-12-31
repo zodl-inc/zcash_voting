@@ -102,7 +102,8 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     transport keeps the provider that it was built with;
   - an installed provider from which Rustls cannot build a client configuration
     makes each request of a `HyperTransport` fail before dispatch. Building the
-    transport panicked before.
+    transport panicked before. `lwd::open_channel` still panics inside Tonic
+    with such a provider when the URL is an `https` one, as before.
 - The package version stays `5.3.0`. Apart from the Rustls provider, the default
   Zakura backend is unchanged, and so are the circuits, the wire formats and the
   voting-sidecar schema.

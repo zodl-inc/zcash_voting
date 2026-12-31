@@ -34,6 +34,12 @@ const LIGHTWALLETD_RETRY_ATTEMPTS: u32 = 3;
 /// TLS uses the Rustls `CryptoProvider` that the app has installed as the
 /// process default, and `ring` when there is none. Tonic chooses it that way
 /// with its `tls-ring` feature, without installing a process default.
+///
+/// # Panics
+///
+/// Tonic panics for an `https` URL when Rustls cannot build a client
+/// configuration from the app's provider, for example because it has no cipher
+/// suite.
 pub async fn open_channel(
     lightwalletd_url: &str,
 ) -> Result<CompactTxStreamerClient<Channel>, VotingError> {
