@@ -86,8 +86,26 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   `rusqlite` version for both. From 0.38 on, the client's graph has to enable
   the `rusqlite` feature `fallible_uint`, as librustzcash `main` does, or
   `zcash_voting` does not compile. The workspace's lock file stays on 0.37.
-- The package version stays `5.3.0`. The default Zakura backend, the circuits,
-  the wire formats and the voting-sidecar schema are unchanged.
+- Voting no longer installs `ring` as the process-wide Rustls `CryptoProvider`.
+  `HyperTransport`, `DirectRoute` and `lwd::open_channel` use the provider that
+  the app has installed, and `ring` for their own connections when there is
+  none, so an app can still install its provider after it has used voting.
+  Affects both backends:
+  - an app that relied on voting to install `ring` now has to install a
+    provider itself at its start, for example with
+    `rustls::crypto::ring::default_provider().install_default()`. Without one,
+    code outside voting that builds a Rustls configuration from the process
+    default, such as `ClientConfig::builder()`, panics when the dependency
+    graph enables the `aws-lc-rs` feature of `rustls` beside `ring`, which
+    voting enables;
+  - install the provider before the first `HyperTransport` is built. A
+    transport keeps the provider that it was built with;
+  - an installed provider from which Rustls cannot build a client configuration
+    makes each request of a `HyperTransport` fail before dispatch. Building the
+    transport panicked before.
+- The package version stays `5.3.0`. Apart from the Rustls provider, the default
+  Zakura backend is unchanged, and so are the circuits, the wire formats and the
+  voting-sidecar schema.
 
 ## v5.3.0
 
