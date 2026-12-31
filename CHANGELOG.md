@@ -23,9 +23,9 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   and so does one whose own features offer both backends, also when it builds
   the default one, because Cargo resolves both. Such a client adds an entry with
   the same commit for each other librustzcash crate that it names itself. With
-  either backend, a client that names `zakura-client-backend`,
-  `zakura-client-sqlite` or `zakura-pczt` itself adds an entry for each of them,
-  with the commit of `zakura-wallet-lib`. See
+  either backend, a client that names a crate of zakura-wallet-libraries itself,
+  for example `zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`,
+  adds an entry for it with the commit of `zakura-wallet-lib`. See
   [Migrating from 5.2 to 5.3](docs/migrating-to-5.3.md#patch-entries-to-copy).
 - Both backends: `zcash_voting` requires `rusqlite 0.42`, with its feature
   `fallible_uint`, and no longer accepts 0.37. That version bundles SQLite
@@ -53,7 +53,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   - the Tor client of `zakura-client-backend` moves to `arti-client 0.49`. Its
     feature `tor` uses the `aws-lc-rs` provider of Rustls instead of `ring`;
     `tor-ring` keeps `ring`, and `tor-custom-provider` leaves the choice to the
-    app. Voting enables none of them.
+    app. Voting enables none of them. The features also choose the provider of
+    Tonic for direct TLS connections, but with voting in the build that stays
+    `ring` when the app has installed none;
+  - the HTTP functions of that Tor client always send the `Host` header of the
+    request URL, and discard one that the app sets.
 - LRZ clients: the librustzcash crates of the NU8 release generation change
   behaviour that voting and a client sharing their types see:
   - the `pczt` Signer also checks the note commitment of an output whose

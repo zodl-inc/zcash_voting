@@ -411,8 +411,9 @@ The default backend uses Zakura Common 4.0.0, `voting-circuits 0.14.0`,
 the same facade (see [LRZ backend on the NU8 release generation](../docs/migrating-to-5.3.md#lrz-backend-on-the-nu8-release-generation)).
 Both backends use `rusqlite 0.42` and need `[patch.crates-io]` entries of the
 workspace root in the workspace root of the client. With either backend, a client
-that names `zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt` itself
-adds an entry for each of them, with the commit of `zakura-wallet-lib` (see
+that names a crate of zakura-wallet-libraries itself, for example
+`zakura-client-backend`, `zakura-client-sqlite` or `zakura-pczt`, adds an entry for
+it with the commit of `zakura-wallet-lib` (see
 [Patch entries to copy](../docs/migrating-to-5.3.md#patch-entries-to-copy)).
 See [Migrating from 5.2 to 5.3](../docs/migrating-to-5.3.md) for the current
 dependency matrices and wallet database guidance, and the
