@@ -16,7 +16,7 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
   are required exactly, because they promise no compatibility with each other.
   The releases before them do not work: `zcash_client_sqlite 0.24.0` needs
   `rusqlite` 0.37, and `zcash_protocol 0.12` lacks the ZIP 315 address epochs. A
-  client that names a librustzcash crate itself requires the same pre-release.
+  client that names one of these crates itself requires the same pre-release.
   librustzcash can still change the wallet database migrations before its final
   releases, so open only throwaway wallets with this backend.
 - Both backends: a client repeats the three entries of the workspace root's

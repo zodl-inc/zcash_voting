@@ -121,7 +121,7 @@ The LRZ backend uses one Ironwood dependency stack:
   `zcash_client_sqlite 0.25.0-pre.0`, `zcash_keys 0.19.0-pre.0`,
   `zcash_primitives 0.33.0-pre.0`, and `zcash_protocol 0.13.0-pre.0`** from
   crates.io, each required exactly, because pre-releases promise no compatibility
-  with each other. A wallet that names a librustzcash crate itself requires the
+  with each other. A wallet that names one of these crates itself requires the
   same pre-release. librustzcash can still change the wallet database migrations
   before its final releases, so open only throwaway wallets with this backend.
 - **`voting-circuits 0.14.0`** from

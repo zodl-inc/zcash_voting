@@ -37,9 +37,9 @@ backends. So the entries are not optional:
   crate from crates.io, and the build reports no error. Only when an `lrz`
   client lacks both entries does it not compile.
 
-The librustzcash crates need no entry. They come from crates.io as pre-releases,
-which `zcash_voting` and `zakura-wallet-lib` require exactly. A client that names a
-librustzcash crate itself requires the same pre-release, for example
+The librustzcash crates need no entry. They come from crates.io, most of them as
+pre-releases, which `zcash_voting` and `zakura-wallet-lib` require exactly. A client
+that names one of those crates itself requires the same pre-release, for example
 `zcash_client_sqlite = "=0.25.0-pre.0"`. The versions are in
 [LRZ backend on the NU8 release generation](#lrz-backend-on-the-nu8-release-generation).
 With an older version:
@@ -282,7 +282,9 @@ open, migration, synchronization, and voting round recovery before shipping.
 The voting sidecar database is unaffected.
 
 With the `lrz` backend, the application's `zcash_client_sqlite` upgrade applies
-the migrations, and an account can stop the database from opening.
+the migrations. Until the final `zcash_client_sqlite 0.25.0`, open only throwaway
+wallets with it, because librustzcash can still change them. An account can also
+stop the database from opening.
 `zcash_client_sqlite 0.24.0` imports a Unified Full Viewing Key that holds a
 post-quantum item (typecode `0x04`) and stores it. `zcash_client_sqlite
 0.25.0-pre.0`, which this branch uses, refuses such a key, at import and in a
