@@ -212,7 +212,9 @@ Against the releases in the table, that commit changes:
 - With `tor`, a build with `zcash_voting` links both providers. Another client of
   the app that relies on the default provider of Rustls, for example one built with
   `hyper-rustls`, then panics while the process has none. An app with such a client
-  installs a provider at its start, or enables `tor-ring` instead of `tor`.
+  installs a provider at its start. Enabling `tor-ring` instead of `tor` helps only
+  when none of the app's other crates links `aws-lc-rs`, which `hyper-rustls` does
+  with its default features.
 - The HTTP functions of the Tor client always send the `Host` header of the request
   URL, and discard one that the app sets.
 
