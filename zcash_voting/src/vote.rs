@@ -2122,7 +2122,7 @@ fn single_leaf_auth_path(
                 message: "planned VAN is not a canonical Pallas field element".to_string(),
             }
         })?;
-    let mut tree = vote_commitment_tree::MemoryTreeServer::empty();
+    let mut tree = crate::curve::MemoryTreeServer::empty();
     tree.append(leaf).map_err(|e| VotingError::Internal {
         message: format!("build synthetic vote tree failed: {e:?}"),
     })?;

@@ -7,8 +7,9 @@
 //! - `omitempty` means zero/nil fields may be absent
 
 use base64::prelude::*;
+use ff::{Field as _, PrimeField};
 use serde::Deserialize;
-use voting_crypto_deps::pasta_curves::{group::ff::PrimeField, Fp};
+use voting_traits::VotingCurve;
 
 use vote_commitment_tree::sync_api::{BlockCommitments, BlockCommitmentsPage, TreeState};
 use vote_commitment_tree::MerkleHashVote;
@@ -42,7 +43,7 @@ pub enum ParseError {
 pub(crate) struct ChainTreeState {
     #[serde(default)]
     pub next_index: u64,
-    /// Base64-encoded 32-byte Pallas Fp (little-endian).
+    /// Base64-encoded 32-byte field element (little-endian).
     #[serde(default)]
     pub root: Option<String>,
     #[serde(default)]
@@ -56,10 +57,10 @@ pub(crate) struct ChainBlockCommitments {
     pub height: u64,
     #[serde(default)]
     pub start_index: u64,
-    /// Each entry is a base64-encoded 32-byte Pallas Fp (little-endian).
+    /// Each entry is a base64-encoded 32-byte field element (little-endian).
     #[serde(default)]
     pub leaves: Vec<String>,
-    /// Base64-encoded 32-byte Pallas Fp root after this block.
+    /// Base64-encoded 32-byte root after this block.
     #[serde(default)]
     pub root: Option<String>,
 }
@@ -89,8 +90,11 @@ pub(crate) struct QueryCommitmentLeavesResponse {
 // Conversions: raw JSON → domain types
 // ---------------------------------------------------------------------------
 
-/// Decode a base64 string into a 32-byte array representing a Pallas Fp element.
-fn decode_fp_base64(b64: &str, context: &'static str) -> Result<Fp, ParseError> {
+/// Decodes the base64 encoding of one 32-byte field element.
+fn decode_fp_base64<F: PrimeField<Repr = [u8; 32]>>(
+    b64: &str,
+    context: &'static str,
+) -> Result<F, ParseError> {
     let bytes = BASE64_STANDARD.decode(b64)?;
     if bytes.len() != 32 {
         return Err(ParseError::InvalidFpLength {
@@ -100,15 +104,15 @@ fn decode_fp_base64(b64: &str, context: &'static str) -> Result<Fp, ParseError> 
     }
     let mut arr = [0u8; 32];
     arr.copy_from_slice(&bytes);
-    Option::from(Fp::from_repr(arr)).ok_or(ParseError::NonCanonicalFp { context })
+    Option::from(F::from_repr(arr)).ok_or(ParseError::NonCanonicalFp { context })
 }
 
 impl ChainTreeState {
     /// Convert to the domain `TreeState`.
-    pub fn into_tree_state(self) -> Result<TreeState, ParseError> {
+    pub fn into_tree_state<C: VotingCurve>(self) -> Result<TreeState<C>, ParseError> {
         let root = match &self.root {
             Some(b64) if !b64.is_empty() => decode_fp_base64(b64, "tree_state.root")?,
-            _ => Fp::zero(),
+            _ => C::Base::ZERO,
         };
         Ok(TreeState {
             next_index: self.next_index,
@@ -120,7 +124,7 @@ impl ChainTreeState {
 
 impl ChainBlockCommitments {
     /// Convert to the domain `BlockCommitments`.
-    pub fn into_block_commitments(self) -> Result<BlockCommitments, ParseError> {
+    pub fn into_block_commitments<C: VotingCurve>(self) -> Result<BlockCommitments<C>, ParseError> {
         let mut leaves = Vec::with_capacity(self.leaves.len());
         for (i, b64) in self.leaves.iter().enumerate() {
             let fp = decode_fp_base64(b64, "block_commitments.leaf")?;
@@ -143,7 +147,9 @@ impl ChainBlockCommitments {
 
 impl QueryCommitmentLeavesResponse {
     /// Convert to the domain `BlockCommitmentsPage`.
-    pub fn into_block_commitments_page(self) -> Result<BlockCommitmentsPage, ParseError> {
+    pub fn into_block_commitments_page<C: VotingCurve>(
+        self,
+    ) -> Result<BlockCommitmentsPage<C>, ParseError> {
         let blocks = self
             .blocks
             .into_iter()
@@ -163,6 +169,7 @@ impl QueryCommitmentLeavesResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use voting_crypto_deps::{pasta_curves::Fp, Pallas};
 
     #[test]
     fn parse_tree_state_full() {
@@ -173,7 +180,7 @@ mod tests {
             zero_b64
         );
         let resp: QueryLatestTreeResponse = serde_json::from_str(&json).unwrap();
-        let state = resp.tree.unwrap().into_tree_state().unwrap();
+        let state = resp.tree.unwrap().into_tree_state::<Pallas>().unwrap();
         assert_eq!(state.next_index, 42);
         assert_eq!(state.height, 10);
         assert_eq!(state.root, Fp::zero());
@@ -183,7 +190,7 @@ mod tests {
     fn parse_tree_state_missing_root() {
         let json = r#"{"tree":{"next_index":0,"height":0}}"#;
         let resp: QueryLatestTreeResponse = serde_json::from_str(json).unwrap();
-        let state = resp.tree.unwrap().into_tree_state().unwrap();
+        let state = resp.tree.unwrap().into_tree_state::<Pallas>().unwrap();
         assert_eq!(state.root, Fp::zero());
     }
 
@@ -204,7 +211,7 @@ mod tests {
             one_b64, one_b64, one_b64
         );
         let resp: QueryCommitmentLeavesResponse = serde_json::from_str(&json).unwrap();
-        let page = resp.into_block_commitments_page().unwrap();
+        let page = resp.into_block_commitments_page::<Pallas>().unwrap();
         assert_eq!(page.next_from_height, 9);
         assert_eq!(page.blocks.len(), 1);
         let block = &page.blocks[0];
@@ -219,7 +226,7 @@ mod tests {
     fn parse_empty_blocks() {
         let json = r#"{"blocks":[],"next_from_height":0}"#;
         let resp: QueryCommitmentLeavesResponse = serde_json::from_str(json).unwrap();
-        let page = resp.into_block_commitments_page().unwrap();
+        let page = resp.into_block_commitments_page::<Pallas>().unwrap();
         assert!(page.blocks.is_empty());
         assert_eq!(page.next_from_height, 0);
     }
@@ -229,7 +236,7 @@ mod tests {
         // Go's omitempty may omit the blocks field entirely.
         let json = r#"{}"#;
         let resp: QueryCommitmentLeavesResponse = serde_json::from_str(json).unwrap();
-        let page = resp.into_block_commitments_page().unwrap();
+        let page = resp.into_block_commitments_page::<Pallas>().unwrap();
         assert!(page.blocks.is_empty());
         assert_eq!(page.next_from_height, 0);
     }
@@ -242,7 +249,7 @@ mod tests {
             one_b64
         );
         let resp: QueryCommitmentLeavesResponse = serde_json::from_str(&json).unwrap();
-        let err = resp.into_block_commitments_page().unwrap_err();
+        let err = resp.into_block_commitments_page::<Pallas>().unwrap_err();
         assert!(matches!(
             err,
             ParseError::MissingField("block_commitments.root")
@@ -252,7 +259,7 @@ mod tests {
     #[test]
     fn decode_fp_rejects_short_base64() {
         let short = BASE64_STANDARD.encode([0u8; 16]);
-        let err = decode_fp_base64(&short, "test").unwrap_err();
+        let err = decode_fp_base64::<Fp>(&short, "test").unwrap_err();
         assert!(matches!(err, ParseError::InvalidFpLength { len: 16, .. }));
     }
 
@@ -260,7 +267,7 @@ mod tests {
     fn decode_fp_rejects_non_canonical() {
         // All 0xFF bytes is larger than the Pallas modulus → non-canonical.
         let bad = BASE64_STANDARD.encode([0xFF; 32]);
-        let err = decode_fp_base64(&bad, "test").unwrap_err();
+        let err = decode_fp_base64::<Fp>(&bad, "test").unwrap_err();
         assert!(matches!(err, ParseError::NonCanonicalFp { .. }));
     }
 }

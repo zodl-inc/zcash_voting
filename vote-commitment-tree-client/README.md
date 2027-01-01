@@ -1,24 +1,14 @@
 # vote-commitment-tree-client
 
-HTTP client and CLI for syncing and verifying the [vote commitment tree](../vote-commitment-tree) against a running Zcash shielded-voting chain node.
+HTTP client for syncing and verifying the [vote commitment tree](../vote-commitment-tree) against a running Zcash shielded-voting chain node.
 
-Provides the library functions `zcash_voting` uses to incrementally pull new leaves from the chain after each delegation or cast-vote, and a `vote-tree-cli` binary for operator-level inspection.
+Provides the library functions `zcash_voting` uses to incrementally pull new leaves from the chain after each delegation or cast-vote. The program `vote-tree-cli`, for operator-level inspection, is in [its own package](../vote-tree-cli) of this workspace.
 
-The default `zakura` feature uses the stable Zakura 1.0 cryptography family.
-An LRZ consumer uses `default-features = false, features = ["lrz"]`. The two
-backend features are mutually exclusive; `http` and `cli` remain
-independent transport features.
+The crate is generic over the voting curve and depends on no cryptography
+backend. The caller chooses a type that implements
+`voting_traits::VotingCurve`, for example `voting_crypto_deps::Pallas`.
 
-The library selects only the field and tree hashing dependencies it uses.
-Standalone consumers do not pull in the full Orchard wallet cryptography bundle.
-
-## Binary
-
-```bash
-vote-tree-cli --endpoint https://vote1.example.com \
-              --round-id <64-hex-chars> \
-              sync
-```
+The feature `http` enables the modules `http_sync_api` and `types`.
 
 ## Library
 

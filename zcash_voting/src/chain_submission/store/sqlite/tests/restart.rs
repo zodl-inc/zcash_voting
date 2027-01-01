@@ -2,9 +2,10 @@
 
 use std::{collections::VecDeque, sync::Mutex};
 
+use crate::curve::MerkleHashVote;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use vote_commitment_tree::incrementalmerkletree::frontier::Frontier;
-use vote_commitment_tree::{MerkleHashVote, TREE_DEPTH};
+use vote_commitment_tree::TREE_DEPTH;
 
 use super::{super::*, fixtures::*};
 use crate::{

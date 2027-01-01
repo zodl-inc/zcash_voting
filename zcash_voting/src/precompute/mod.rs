@@ -1345,6 +1345,7 @@ mod pir_tests {
 mod tree_sync_tests {
     use super::*;
     pub(crate) use crate::backend::pasta_curves;
+    use crate::curve::{MemoryTreeServer, MerkleHashVote};
     use pasta_curves::group::ff::PrimeField;
     use pasta_curves::Fp;
     use std::{
@@ -1352,7 +1353,6 @@ mod tree_sync_tests {
         net::TcpListener,
         thread,
     };
-    use vote_commitment_tree::{MemoryTreeServer, MerkleHashVote};
 
     const ROUND_ID: &str = "0101010101010101010101010101010101010101010101010101010101010101";
     const WALLET_ID: &str = "wallet-tree-sync";

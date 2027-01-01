@@ -97,43 +97,52 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@0.9.138
-      - name: Check standalone VCT library features
+      - name: Check standalone VCT libraries
         run: make check-vct
       - name: Test LRZ VCT crates
         run: |
-          cargo nextest run -P ci -p vote-commitment-tree -p vote-commitment-tree-client \
+          cargo nextest run -P ci -p vote-commitment-tree -p vote-commitment-tree-client -p vote-tree-cli \
             --all-targets --no-default-features \
-            --features vote-commitment-tree/lrz,vote-commitment-tree-client/lrz,vote-commitment-tree-client/cli \
+            --features vote-commitment-tree-client/http,vote-tree-cli/lrz,voting-crypto-deps/lrz-vct,voting-circuits/lrz \
             --locked
       - name: Test Zakura VCT crates
         run: |
-          cargo nextest run -P ci -p vote-commitment-tree -p vote-commitment-tree-client \
-            --all-targets --features vote-commitment-tree-client/cli \
+          cargo nextest run -P ci -p vote-commitment-tree -p vote-commitment-tree-client -p vote-tree-cli \
+            --all-targets \
+            --features vote-commitment-tree-client/http,voting-crypto-deps/vct,voting-circuits/default \
             --locked
       - name: Check backend contracts
         run: |
-          if cargo tree -p vote-commitment-tree -p vote-commitment-tree-client \
-            -e all --prefix none --locked \
+          if cargo tree -p vote-commitment-tree -p vote-commitment-tree-client -p vote-tree-cli \
+            -e all --prefix none --features vote-commitment-tree-client/http,voting-crypto-deps/vct,voting-circuits/default --locked \
             | grep -Eq '^(pasta_curves|halo2_gadgets|halo2_poseidon|halo2_proofs|orchard|sinsemilla) v'; then
             echo "LRZ crypto crates entered the default Zakura VCT graph"
             exit 1
           fi
 
-          if cargo tree -p vote-commitment-tree -p vote-commitment-tree-client \
+          if cargo tree -p vote-commitment-tree -p vote-commitment-tree-client -p vote-tree-cli \
             -e all --prefix none --no-default-features \
-            --features vote-commitment-tree/lrz,vote-commitment-tree-client/lrz,vote-commitment-tree-client/cli \
+            --features vote-commitment-tree-client/http,vote-tree-cli/lrz,voting-crypto-deps/lrz-vct,voting-circuits/lrz \
             --locked \
             | grep -Eq '^zakura-(pasta-curves|halo2-gadgets|halo2-poseidon|halo2-proofs|orchard|sinsemilla) v'; then
             echo "Zakura crypto crates entered the LRZ VCT graph"
             exit 1
           fi
 
-          if cargo check -p vote-commitment-tree --no-default-features --locked; then
+          for library in vote-commitment-tree vote-commitment-tree-client; do
+            graph=$(cargo tree -p "$library" --all-features --edges normal --prefix none --locked)
+            if grep -E '^(voting-crypto-deps|voting-circuits|pasta_curves|zakura-)' <<< "$graph"; then
+              echo "The normal dependency graph of $library names a backend"
+              exit 1
+            fi
+          done
+
+          if cargo check -p vote-tree-cli --no-default-features --locked; then
             echo "A crypto backend must be selected"
             exit 1
           fi
 
-          if cargo check -p vote-commitment-tree --all-features --locked; then
+          if cargo check -p vote-tree-cli --all-features --locked; then
             echo "The LRZ and Zakura backends must remain mutually exclusive"
             exit 1
           fi
@@ -318,6 +327,7 @@ jobs:
           cargo check -p zcash_voting -p zcash-voting-wallet-example --all-targets \
             --no-default-features --features lrz \
             --locked
-          cargo check -p vote-commitment-tree -p vote-commitment-tree-client \
-            --all-targets --features vote-commitment-tree-client/cli \
+          cargo check -p vote-commitment-tree -p vote-commitment-tree-client -p vote-tree-cli \
+            --all-targets \
+            --features vote-commitment-tree-client/http,voting-crypto-deps/vct,voting-circuits/default \
             --locked

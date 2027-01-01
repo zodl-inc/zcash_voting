@@ -1,7 +1,8 @@
 //! Merkle authentication path for the vote commitment tree.
 
+use ff::Field as _;
 use incrementalmerkletree::Hashable;
-use voting_crypto_deps::pasta_curves::Fp;
+use voting_traits::VotingCurve;
 
 use crate::anchor::Anchor;
 use crate::hash::{MerkleHashVote, TREE_DEPTH};
@@ -17,13 +18,18 @@ pub const MERKLE_PATH_BYTES: usize = 4 + 32 * TREE_DEPTH;
 ///
 /// Used by ZKP #2 (VAN membership) and ZKP #3 (VC membership).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MerklePath {
+pub struct MerklePath<C: VotingCurve> {
     position: u32,
-    auth_path: [MerkleHashVote; TREE_DEPTH],
+    auth_path: [MerkleHashVote<C>; TREE_DEPTH],
 }
 
-impl From<incrementalmerkletree::MerklePath<MerkleHashVote, { TREE_DEPTH as u8 }>> for MerklePath {
-    fn from(path: incrementalmerkletree::MerklePath<MerkleHashVote, { TREE_DEPTH as u8 }>) -> Self {
+impl<C: VotingCurve>
+    From<incrementalmerkletree::MerklePath<MerkleHashVote<C>, { TREE_DEPTH as u8 }>>
+    for MerklePath<C>
+{
+    fn from(
+        path: incrementalmerkletree::MerklePath<MerkleHashVote<C>, { TREE_DEPTH as u8 }>,
+    ) -> Self {
         let position: u64 = path.position().into();
         Self {
             position: position as u32,
@@ -32,9 +38,9 @@ impl From<incrementalmerkletree::MerklePath<MerkleHashVote, { TREE_DEPTH as u8 }
     }
 }
 
-impl MerklePath {
+impl<C: VotingCurve> MerklePath<C> {
     /// Construct from raw parts.
-    pub fn from_parts(position: u32, auth_path: [MerkleHashVote; TREE_DEPTH]) -> Self {
+    pub fn from_parts(position: u32, auth_path: [MerkleHashVote<C>; TREE_DEPTH]) -> Self {
         Self {
             position,
             auth_path,
@@ -42,7 +48,7 @@ impl MerklePath {
     }
 
     /// Recompute the root from the given leaf and this authentication path.
-    pub fn root(&self, leaf: MerkleHashVote) -> Anchor {
+    pub fn root(&self, leaf: MerkleHashVote<C>) -> Anchor<C> {
         self.auth_path
             .iter()
             .enumerate()
@@ -58,7 +64,7 @@ impl MerklePath {
     }
 
     /// Verify that this path produces the expected `root` when combined with `leaf`.
-    pub fn verify(&self, leaf: Fp, root: Fp) -> bool {
+    pub fn verify(&self, leaf: C::Base, root: C::Base) -> bool {
         let computed = self.root(MerkleHashVote::from_fp(leaf));
         computed.inner() == root
     }
@@ -69,7 +75,7 @@ impl MerklePath {
     }
 
     /// The authentication path (sibling hashes from leaf to root).
-    pub fn auth_path(&self) -> &[MerkleHashVote; TREE_DEPTH] {
+    pub fn auth_path(&self) -> &[MerkleHashVote<C>; TREE_DEPTH] {
         &self.auth_path
     }
 
@@ -99,7 +105,7 @@ impl MerklePath {
 
         let position = u32::from_le_bytes(bytes[0..4].try_into().ok()?);
 
-        let mut auth_path = [MerkleHashVote::from_fp(Fp::zero()); TREE_DEPTH];
+        let mut auth_path = [MerkleHashVote::from_fp(C::Base::ZERO); TREE_DEPTH];
         for (i, hash) in auth_path.iter_mut().enumerate() {
             let start = 4 + i * 32;
             let chunk: [u8; 32] = bytes[start..start + 32].try_into().ok()?;

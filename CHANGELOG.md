@@ -9,6 +9,20 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 ### Changed
 
 - `zcash_voting` accepts `rusqlite` 0.37 through 0.42.
+- **Breaking:** The types and functions of `vote-commitment-tree` are generic
+  over `voting_traits::VotingCurve`. `SyncError` also takes the field of the
+  roots.
+- **Breaking:** `vote_commitment_tree_client::http_sync_api::HttpTreeSyncApi` is
+  generic over `voting_traits::VotingCurve`.
+- **Breaking:** `vote_commitment_tree::Anchor::from_fp` replaces
+  `impl From<Fp> for Anchor`.
+
+### Removed
+
+- **Breaking:** The features `default`, `zakura` and `lrz` of
+  `vote-commitment-tree` and `vote-commitment-tree-client`.
+- **Breaking:** The program `vote-tree-cli` and the feature `cli` of
+  `vote-commitment-tree-client`.
 
 ## v6.0.0-rc.0 (2027-01-01)
 

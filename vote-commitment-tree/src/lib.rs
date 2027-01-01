@@ -18,10 +18,13 @@
 //! - **[`TreeSyncApi`]** — trait defining the communication boundary (in-process for POC,
 //!   maps to Cosmos SDK endpoints in production).
 //!
+//! The tree types are generic over the voting curve `C`. The caller chooses a type that
+//! implements [`voting_traits::VotingCurve`].
+//!
 //! Built on `incrementalmerkletree` / `shardtree` (same crates that back Orchard's
 //! note commitment tree), with two substitutions:
 //! - **Hash:** Poseidon (no layer tagging) instead of Sinsemilla
-//! - **Empty leaf:** `poseidon_hash(0, 0)` instead of `Fp::from(2)`
+//! - **Empty leaf:** `poseidon_hash(0, 0)` instead of the field element 2
 
 // -- Modules ---------------------------------------------------------------
 
@@ -49,22 +52,30 @@ pub use sync_api::TreeSyncApi;
 
 // -- Shared utilities ------------------------------------------------------
 
-use voting_crypto_deps::pasta_curves::Fp;
+use imt_tree::hasher::PoseidonHasher;
+use voting_traits::VotingCurve;
 
 /// Domain tag for Vote Commitments (matches `orchard::vote_proof::circuit::DOMAIN_VC`).
 pub const DOMAIN_VC: u64 = 1;
 
 /// Poseidon hash of two field elements (delegates to imt-tree for circuit consistency).
+///
+/// The caller names the curve, as in `poseidon_hash::<Curve>(left, right)`.
 #[inline]
-pub fn poseidon_hash(left: Fp, right: Fp) -> Fp {
-    imt_tree::poseidon_hash::<voting_crypto_deps::Pallas>(left, right)
+pub fn poseidon_hash<C: VotingCurve>(left: C::Base, right: C::Base) -> C::Base {
+    imt_tree::poseidon_hash::<C>(left, right)
 }
 
 /// Poseidon hash of six field elements (`ConstantLength<6>`, width 3, rate 2).
-pub fn poseidon_hash_6(a: Fp, b: Fp, c: Fp, d: Fp, e: Fp, f: Fp) -> Fp {
-    use voting_crypto_deps::halo2_gadgets::poseidon::primitives::{
-        self as poseidon, ConstantLength, P128Pow5T3,
-    };
-
-    poseidon::Hash::<_, P128Pow5T3, ConstantLength<6>, 3, 2>::init().hash([a, b, c, d, e, f])
+///
+/// The caller names the curve, as in `poseidon_hash_6::<Curve>(a, b, c, d, e, f)`.
+pub fn poseidon_hash_6<C: VotingCurve>(
+    a: C::Base,
+    b: C::Base,
+    c: C::Base,
+    d: C::Base,
+    e: C::Base,
+    f: C::Base,
+) -> C::Base {
+    PoseidonHasher::<C>::new().hash_fixed([a, b, c, d, e, f])
 }

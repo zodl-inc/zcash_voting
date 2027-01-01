@@ -13,16 +13,12 @@ default = ["zakura"]
 lrz = [
     "voting-crypto-deps/lrz",
     "voting-circuits/lrz",
-    "vote-commitment-tree/lrz",
-    "vote-commitment-tree-client/lrz",
     "zakura-wallet-lib/lrz",
     "dep:lrz_zcash_protocol",
 ]
 zakura = [
     "voting-crypto-deps/default",
     "voting-circuits/default",
-    "vote-commitment-tree/zakura",
-    "vote-commitment-tree-client/zakura",
     "zakura-wallet-lib/zakura",
     "dep:zakura-client-backend-pin",
     "dep:zakura-client-sqlite-pin",
@@ -66,8 +62,8 @@ tokio = { version = "1", features = ["rt-multi-thread", "time"] }
 # lightwalletd requires a gRPC client, without Tonic's default server/router.
 tonic = { version = "0.14", default-features = false, features = ["codegen", "channel", "tls-webpki-roots", "tls-ring"] }
 
-vote-commitment-tree = { path = "../vote-commitment-tree", version = "=0.10.1-rc.3", default-features = false }
-vote-commitment-tree-client = { path = "../vote-commitment-tree-client", version = "=0.12.1-rc.3", default-features = false, features = ["http"] }
+vote-commitment-tree = { path = "../vote-commitment-tree", version = "=0.10.1-rc.3" }
+vote-commitment-tree-client = { path = "../vote-commitment-tree-client", version = "=0.12.1-rc.3", features = ["http"] }
 
 rusqlite = { version = ">=0.37, <0.43", features = ["bundled"] }
 

@@ -1350,7 +1350,7 @@ mod tests {
         VotingHotkey,
         crate::vote::VanWitness,
     ) {
-        use vote_commitment_tree::MemoryTreeServer;
+        use crate::curve::MemoryTreeServer;
 
         let (_, params, hotkey, capability) = exported_fixture();
         let customer = test_db(path);

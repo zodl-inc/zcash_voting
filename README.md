@@ -8,7 +8,8 @@ Client-side cryptographic library for Zcash shielded voting. Implements proof ge
 |-------|-------------|
 | **zcash_voting** | Core library: ZKP delegation and vote proofs (Halo2), El Gamal encryption, governance PCZT construction, Merkle witness generation, chain confirmation parsing, SQLite round-state persistence |
 | **vote-commitment-tree** | Append-only Poseidon Merkle tree for Vote Authority Notes and Vote Commitments |
-| **vote-commitment-tree-client** | HTTP client and CLI for syncing the vote commitment tree from a chain node |
+| **vote-commitment-tree-client** | HTTP client for syncing the vote commitment tree from a chain node |
+| **vote-tree-cli** | Unpublished program for inspecting the vote commitment tree of a chain node |
 
 ## Architecture
 
@@ -177,9 +178,9 @@ The LRZ backend uses one Ironwood dependency stack:
   [valargroup/voting-circuits](https://github.com/valargroup/voting-circuits)
   for the delegation and vote proof circuits.
 
-`vote-commitment-tree` and `vote-commitment-tree-client` default to Zakura and
-select their proving stack through mutually exclusive `zakura`/`lrz` features;
-build with `--no-default-features --features lrz` for the LRZ VCT backend.
+`vote-commitment-tree` and `vote-commitment-tree-client` are generic over the
+voting curve and have no backend features. Their tests and the program
+`vote-tree-cli` choose a backend; `make test-vct` runs them with each one.
 
 The published `zcash_voting` crate defaults to Zakura and exposes LRZ through
 the mutually exclusive `lrz` feature. Wallet-family selection is consolidated

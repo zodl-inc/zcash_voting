@@ -82,7 +82,7 @@ configured, or the only helper for a one-helper fleet.
 |---|---|
 | **`zcash_voting`** (this crate) | Stable wallet API: round setup, note bundles, delegation precompute/proving, voting hotkey reconstruction from stored app-owned secret material, and round-state storage. |
 | [`vote-commitment-tree`](../vote-commitment-tree) | Append-only Poseidon Merkle tree for VANs and vote commitments. |
-| [`vote-commitment-tree-client`](../vote-commitment-tree-client) | HTTP client + CLI for syncing the vote commitment tree from a running chain node. |
+| [`vote-commitment-tree-client`](../vote-commitment-tree-client) | HTTP client for syncing the vote commitment tree from a running chain node. |
 
 ## Public modules
 

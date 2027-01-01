@@ -20,7 +20,7 @@ use shardtree::{
     store::memory::MemoryShardStore,
     ShardTree,
 };
-use voting_crypto_deps::pasta_curves::Fp;
+use voting_traits::VotingCurve;
 
 use crate::hash::{MerkleHashVote, MAX_CHECKPOINTS, SHARD_HEIGHT, TREE_CAPACITY, TREE_DEPTH};
 use crate::path::MerklePath;
@@ -49,8 +49,10 @@ impl Default for SyncLimits {
 // ---------------------------------------------------------------------------
 
 /// Errors that can occur during [`TreeClient::sync`].
+///
+/// `E` is the error of the [`TreeSyncApi`] transport. `F` is the field of the roots.
 #[derive(Debug)]
-pub enum SyncError<E: fmt::Debug> {
+pub enum SyncError<E: fmt::Debug, F> {
     /// Error from the underlying [`TreeSyncApi`] transport.
     Api(E),
     /// Block's `start_index` doesn't match the client's expected next position.
@@ -68,8 +70,8 @@ pub enum SyncError<E: fmt::Debug> {
     /// different tree implementation between server and client.
     RootMismatch {
         height: u32,
-        local: Option<Fp>,
-        server: Fp,
+        local: Option<F>,
+        server: F,
     },
     /// The server ended pagination before the client reached the advertised tip.
     IncompleteSync {
@@ -98,7 +100,7 @@ pub enum SyncError<E: fmt::Debug> {
     TimeLimitExceeded { max_duration: Duration },
 }
 
-impl<E: fmt::Debug> fmt::Display for SyncError<E> {
+impl<E: fmt::Debug, F: fmt::Debug> fmt::Display for SyncError<E, F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SyncError::Api(e) => write!(f, "sync API error: {:?}", e),
@@ -164,7 +166,7 @@ impl<E: fmt::Debug> fmt::Display for SyncError<E> {
     }
 }
 
-impl<E: fmt::Debug> From<E> for SyncError<E> {
+impl<E: fmt::Debug, F> From<E> for SyncError<E, F> {
     fn from(err: E) -> Self {
         SyncError::Api(err)
     }
@@ -180,8 +182,9 @@ impl<E: fmt::Debug> From<E> for SyncError<E> {
 /// witness generation:
 /// - **Wallet**: marks its own VAN position (for ZKP #2)
 /// - **Helper server**: marks delegated VC positions (for ZKP #3)
-pub struct TreeClient {
-    inner: ShardTree<MemoryShardStore<MerkleHashVote, u32>, { TREE_DEPTH as u8 }, { SHARD_HEIGHT }>,
+pub struct TreeClient<C: VotingCurve> {
+    inner:
+        ShardTree<MemoryShardStore<MerkleHashVote<C>, u32>, { TREE_DEPTH as u8 }, { SHARD_HEIGHT }>,
     /// Next leaf position expected (mirrors server's next_position).
     next_position: u64,
     /// Latest synced block height.
@@ -197,7 +200,7 @@ pub struct TreeClient {
     marked_positions: BTreeSet<u64>,
 }
 
-impl TreeClient {
+impl<C: VotingCurve> TreeClient<C> {
     /// Create an empty client tree.
     pub fn empty() -> Self {
         Self {
@@ -246,7 +249,7 @@ impl TreeClient {
     ///   server's root at that height (the consistency check described in the README).
     /// - After pagination completes, the client must match the tip advertised by
     ///   `get_tree_state()`.
-    pub fn sync<A: TreeSyncApi>(&mut self, api: &A) -> Result<(), SyncError<A::Error>> {
+    pub fn sync<A: TreeSyncApi<C>>(&mut self, api: &A) -> Result<(), SyncError<A::Error, C::Base>> {
         self.sync_with_limits(api, SyncLimits::default())
     }
 
@@ -255,11 +258,11 @@ impl TreeClient {
     /// API implementations should also bound each individual request. The
     /// duration here bounds a sequence of otherwise valid pages and is checked
     /// between calls; it cannot interrupt an API implementation that blocks.
-    pub fn sync_with_limits<A: TreeSyncApi>(
+    pub fn sync_with_limits<A: TreeSyncApi<C>>(
         &mut self,
         api: &A,
         limits: SyncLimits,
-    ) -> Result<(), SyncError<A::Error>> {
+    ) -> Result<(), SyncError<A::Error, C::Base>> {
         let started_at = Instant::now();
         let state = api.get_tree_state()?;
         Self::check_sync_duration(started_at, limits.max_duration)?;
@@ -425,8 +428,8 @@ impl TreeClient {
     /// Validates response metadata that can be checked before mutating the tree.
     fn validate_page<E: fmt::Debug>(
         &self,
-        page: &BlockCommitmentsPage,
-    ) -> Result<(), SyncError<E>> {
+        page: &BlockCommitmentsPage<C>,
+    ) -> Result<(), SyncError<E, C::Base>> {
         let mut expected_next_position = self.next_position;
         let mut previous_height = self.last_synced_height;
 
@@ -477,7 +480,7 @@ impl TreeClient {
     fn check_sync_duration<E: fmt::Debug>(
         started_at: Instant,
         max_duration: Duration,
-    ) -> Result<(), SyncError<E>> {
+    ) -> Result<(), SyncError<E, C::Base>> {
         if started_at.elapsed() > max_duration {
             Err(SyncError::TimeLimitExceeded { max_duration })
         } else {
@@ -490,7 +493,7 @@ impl TreeClient {
     ///
     /// Returns `None` if the position or checkpoint is invalid, or if the
     /// position was not marked.
-    pub fn witness(&self, position: u64, anchor_height: u32) -> Option<MerklePath> {
+    pub fn witness(&self, position: u64, anchor_height: u32) -> Option<MerklePath<C>> {
         let pos = incrementalmerkletree::Position::from(position);
         self.inner
             .witness_at_checkpoint_id(pos, &anchor_height)
@@ -502,7 +505,7 @@ impl TreeClient {
     /// Root at a specific checkpoint height (for anchor verification).
     ///
     /// After sync, this should match the server's root at the same height.
-    pub fn root_at_height(&self, height: u32) -> Option<Fp> {
+    pub fn root_at_height(&self, height: u32) -> Option<C::Base> {
         self.inner
             .root_at_checkpoint_id(&height)
             .ok()
@@ -511,16 +514,16 @@ impl TreeClient {
     }
 
     /// Current root (at the latest synced checkpoint).
-    pub fn root(&self) -> Fp {
+    pub fn root(&self) -> C::Base {
         if let Some(id) = self.last_synced_height {
             self.inner
                 .root_at_checkpoint_id(&id)
                 .ok()
                 .flatten()
                 .map(|h| h.0)
-                .unwrap_or_else(|| MerkleHashVote::empty_root(Level::from(TREE_DEPTH as u8)).0)
+                .unwrap_or_else(|| MerkleHashVote::<C>::empty_root(Level::from(TREE_DEPTH as u8)).0)
         } else {
-            MerkleHashVote::empty_root(Level::from(TREE_DEPTH as u8)).0
+            MerkleHashVote::<C>::empty_root(Level::from(TREE_DEPTH as u8)).0
         }
     }
 

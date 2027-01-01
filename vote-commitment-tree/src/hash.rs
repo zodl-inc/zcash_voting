@@ -1,12 +1,12 @@
-//! Vote commitment tree hash types: [`MerkleHashVote`], `EMPTY_ROOTS`, and tree constants.
+//! Vote commitment tree hash types: [`MerkleHashVote`] and tree constants.
 //!
 //! These types are shared between the server and client sides of the vote commitment tree.
 
-use core::iter;
-use std::sync::LazyLock;
+use std::iter;
 
+use ff::{Field as _, PrimeField as _};
 use incrementalmerkletree::{Hashable, Level};
-use voting_crypto_deps::pasta_curves::{group::ff::PrimeField, Fp};
+use voting_traits::VotingCurve;
 
 use crate::poseidon_hash;
 
@@ -30,22 +30,20 @@ pub(crate) const SHARD_HEIGHT: u8 = 4;
 /// Maximum number of checkpoints retained by the tree.
 pub(crate) const MAX_CHECKPOINTS: usize = 1000;
 
-/// Precomputed empty subtree hashes for each level.
+/// The roots of empty subtrees at each level, from a leaf to the whole tree.
 ///
-/// `EMPTY_ROOTS[0]` = [`MerkleHashVote::empty_leaf()`] = `poseidon_hash(0, 0)`
-/// `EMPTY_ROOTS[i]` = `combine(i-1, EMPTY_ROOTS[i-1], EMPTY_ROOTS[i-1])`
-pub(crate) static EMPTY_ROOTS: LazyLock<Vec<MerkleHashVote>> = LazyLock::new(|| {
-    iter::empty()
-        .chain(Some(MerkleHashVote::empty_leaf()))
-        .chain(
-            (0..TREE_DEPTH).scan(MerkleHashVote::empty_leaf(), |empty_root, level| {
-                let level = level as u8;
-                *empty_root = MerkleHashVote::combine(level.into(), empty_root, empty_root);
-                Some(*empty_root)
-            }),
+/// The root at level 0 is `poseidon_hash(0, 0)`. Each other root is the hash of
+/// two copies of the root one level below.
+fn empty_roots<C: VotingCurve>() -> &'static [C::Base] {
+    C::vote_tree_empty_roots().get_or_init(|| {
+        iter::successors(
+            Some(poseidon_hash::<C>(C::Base::ZERO, C::Base::ZERO)),
+            |root| Some(poseidon_hash::<C>(*root, *root)),
         )
+        .take(TREE_DEPTH + 1)
         .collect()
-});
+    })
+}
 
 // ---------------------------------------------------------------------------
 // MerkleHashVote
@@ -53,19 +51,19 @@ pub(crate) static EMPTY_ROOTS: LazyLock<Vec<MerkleHashVote>> = LazyLock::new(|| 
 
 /// Leaf and internal node digest for the vote commitment tree.
 ///
-/// Wraps a Pallas base field element (`Fp`). Implements `Hashable` so it plugs
+/// Wraps an element of the base field of the curve `C`. Implements `Hashable` so it plugs
 /// directly into `incrementalmerkletree` / `shardtree`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct MerkleHashVote(pub(crate) Fp);
+pub struct MerkleHashVote<C: VotingCurve>(pub(crate) C::Base);
 
-impl MerkleHashVote {
+impl<C: VotingCurve> MerkleHashVote<C> {
     /// Create a digest from a raw field element (e.g. a VAN or VC commitment).
-    pub fn from_fp(value: Fp) -> Self {
+    pub fn from_fp(value: C::Base) -> Self {
         MerkleHashVote(value)
     }
 
     /// Extract the inner field element.
-    pub fn inner(&self) -> Fp {
+    pub fn inner(&self) -> C::Base {
         self.0
     }
 
@@ -76,22 +74,22 @@ impl MerkleHashVote {
 
     /// Deserialize from 32 bytes. Returns `None` for non-canonical encodings.
     pub fn from_bytes(bytes: &[u8; 32]) -> Option<Self> {
-        Option::from(Fp::from_repr(*bytes).map(MerkleHashVote))
+        Option::from(C::Base::from_repr(*bytes).map(MerkleHashVote))
     }
 }
 
-impl Hashable for MerkleHashVote {
+impl<C: VotingCurve> Hashable for MerkleHashVote<C> {
     fn empty_leaf() -> Self {
-        MerkleHashVote(poseidon_hash(Fp::zero(), Fp::zero()))
+        MerkleHashVote(poseidon_hash::<C>(C::Base::ZERO, C::Base::ZERO))
     }
 
     /// Poseidon(left, right) — no layer tagging (unlike Orchard's Sinsemilla
     /// which prepends the level index).
     fn combine(_level: Level, left: &Self, right: &Self) -> Self {
-        MerkleHashVote(poseidon_hash(left.0, right.0))
+        MerkleHashVote(poseidon_hash::<C>(left.0, right.0))
     }
 
     fn empty_root(level: Level) -> Self {
-        EMPTY_ROOTS[usize::from(level)]
+        MerkleHashVote(empty_roots::<C>()[usize::from(level)])
     }
 }

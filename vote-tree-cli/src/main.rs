@@ -17,7 +17,10 @@ use hyper_util::{
     client::legacy::{connect::HttpConnector, Client},
     rt::TokioExecutor,
 };
-use voting_crypto_deps::pasta_curves::{group::ff::PrimeField, Fp};
+use voting_crypto_deps::{
+    pasta_curves::{group::ff::PrimeField, Fp},
+    Pallas,
+};
 
 use vote_commitment_tree::{MerklePath, TreeClient, TreeSyncApi};
 use vote_commitment_tree_client::http_sync_api::HttpTreeSyncApi;
@@ -234,7 +237,7 @@ mod tests {
     }
 }
 
-fn http_api(node: &str, round: &str) -> HttpTreeSyncApi {
+fn http_api(node: &str, round: &str) -> HttpTreeSyncApi<Pallas> {
     let transport = CliHyperTransport::new().unwrap_or_else(|e| {
         eprintln!("error: failed to create HTTP transport: {}", e);
         process::exit(1);
@@ -266,7 +269,7 @@ fn cmd_sync(node: &str, round: &str, mark_positions: &[u64]) {
         return;
     }
 
-    let mut client = TreeClient::empty();
+    let mut client = TreeClient::<Pallas>::empty();
     for &pos in mark_positions {
         client.mark_position(pos);
     }
@@ -303,7 +306,7 @@ fn cmd_witness(node: &str, round: &str, position: u64, anchor_height: Option<u32
         process::exit(1);
     }
 
-    let mut client = TreeClient::empty();
+    let mut client = TreeClient::<Pallas>::empty();
     client.mark_position(position);
 
     println!("Syncing to height {}...", remote_state.height);
@@ -349,7 +352,7 @@ fn cmd_verify(leaf_hex: &str, witness_hex: &str, root_hex: &str) {
         process::exit(1);
     });
 
-    let path = MerklePath::from_bytes(&witness_bytes).unwrap_or_else(|| {
+    let path = MerklePath::<Pallas>::from_bytes(&witness_bytes).unwrap_or_else(|| {
         eprintln!(
             "error: could not parse witness bytes (expected {} bytes)",
             vote_commitment_tree::MERKLE_PATH_BYTES

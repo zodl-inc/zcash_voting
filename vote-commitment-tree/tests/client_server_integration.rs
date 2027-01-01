@@ -12,11 +12,15 @@ use std::convert::Infallible;
 
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
-use vote_commitment_tree::sync_api::{BlockCommitments, BlockCommitmentsPage, TreeState};
-use vote_commitment_tree::{
-    MemoryTreeServer, MerklePath, SyncError, TreeClient, TreeSyncApi, TREE_CAPACITY,
-};
-use voting_crypto_deps::pasta_curves::Fp;
+use vote_commitment_tree::sync_api::BlockCommitments;
+use vote_commitment_tree::{SyncError, TreeSyncApi, TREE_CAPACITY};
+use voting_crypto_deps::{pasta_curves::Fp, Pallas};
+
+type BlockCommitmentsPage = vote_commitment_tree::sync_api::BlockCommitmentsPage<Pallas>;
+type MemoryTreeServer = vote_commitment_tree::MemoryTreeServer<Pallas>;
+type MerklePath = vote_commitment_tree::MerklePath<Pallas>;
+type TreeClient = vote_commitment_tree::TreeClient<Pallas>;
+type TreeState = vote_commitment_tree::sync_api::TreeState<Pallas>;
 
 fn fp(x: u64) -> Fp {
     Fp::from(x)
@@ -27,7 +31,7 @@ struct StaticTreeSyncApi {
     page: BlockCommitmentsPage,
 }
 
-impl TreeSyncApi for StaticTreeSyncApi {
+impl TreeSyncApi<Pallas> for StaticTreeSyncApi {
     type Error = Infallible;
 
     fn get_block_commitments(
@@ -489,7 +493,7 @@ fn sync_rejects_final_page_before_advertised_tip() {
         state: TreeState,
     }
 
-    impl TreeSyncApi for TruncatedApi {
+    impl TreeSyncApi<Pallas> for TruncatedApi {
         type Error = Infallible;
 
         fn get_block_commitments(
@@ -540,7 +544,7 @@ fn sync_rejects_invalid_pagination_cursors() {
         cursors: BTreeMap<u32, u32>,
     }
 
-    impl TreeSyncApi for CursorApi {
+    impl TreeSyncApi<Pallas> for CursorApi {
         type Error = Infallible;
 
         fn get_block_commitments(
@@ -605,7 +609,7 @@ fn sync_rejects_invalid_pagination_cursors() {
 fn sync_rejects_too_many_pages() {
     struct AdvancingApi;
 
-    impl TreeSyncApi for AdvancingApi {
+    impl TreeSyncApi<Pallas> for AdvancingApi {
         type Error = Infallible;
 
         fn get_block_commitments(
@@ -649,7 +653,7 @@ fn sync_rejects_too_many_pages() {
 fn sync_rejects_expired_time_budget() {
     struct NonEmptyApi;
 
-    impl TreeSyncApi for NonEmptyApi {
+    impl TreeSyncApi<Pallas> for NonEmptyApi {
         type Error = Infallible;
 
         fn get_block_commitments(
@@ -693,7 +697,7 @@ fn sync_rejects_fast_path_root_mismatch() {
         state: TreeState,
     }
 
-    impl TreeSyncApi for WrongRootApi {
+    impl TreeSyncApi<Pallas> for WrongRootApi {
         type Error = Infallible;
 
         fn get_block_commitments(

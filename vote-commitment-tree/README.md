@@ -4,13 +4,9 @@ Append-only Poseidon Merkle tree for Vote Authority Notes (VANs) and vote commit
 
 The tree is maintained per vote round. Each delegation appends a VAN leaf; each cast-vote appends a new VAN plus a vote-commitment leaf. The chain publishes the tree root at every block height, which wallets use as a public input to ZKP2 (vote-commitment proof).
 
-The default `zakura` feature uses the stable Zakura 1.0 cryptography family.
-An LRZ consumer uses `default-features = false, features = ["lrz"]`. The two
-backend features are mutually exclusive.
-
-Standalone library builds select only the field and Poseidon dependencies used
-by the tree. They do not enable the full Orchard wallet cryptography bundle.
-Circuit compatibility tests enable that bundle through dev-dependencies.
+The crate is generic over the voting curve and depends on no cryptography
+backend. The caller chooses a type that implements
+`voting_traits::VotingCurve`, for example `voting_crypto_deps::Pallas`.
 
 ## Usage
 
@@ -25,7 +21,7 @@ let root = tree.root()?;
 let path = tree.path(leaf_position)?;
 ```
 
-See [`vote-commitment-tree-client`](../vote-commitment-tree-client) for the HTTP/CLI client that syncs this tree from a running Zcash voting chain node.
+See [`vote-commitment-tree-client`](../vote-commitment-tree-client) for the HTTP client that syncs this tree from a running Zcash voting chain node.
 
 ## License
 

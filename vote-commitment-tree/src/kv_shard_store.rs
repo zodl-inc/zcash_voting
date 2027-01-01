@@ -39,6 +39,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::marker::PhantomData;
 use std::os::raw::c_void;
 
 use incrementalmerkletree::{Address, Level};
@@ -46,6 +47,7 @@ use shardtree::{
     store::{Checkpoint, ShardStore},
     LocatedPrunableTree, LocatedTree, PrunableTree, Tree,
 };
+use voting_traits::VotingCurve;
 
 use crate::hash::{MerkleHashVote, SHARD_HEIGHT};
 use crate::serde::{read_checkpoint, read_shard_vote, write_checkpoint, write_shard_vote};
@@ -317,13 +319,17 @@ impl<'a> Drop for KvIter<'a> {
 /// A [`ShardStore`] that stores all state in the Cosmos KV store via Go
 /// callbacks. Gives `ShardTree` true lazy loading: only the data it actually
 /// accesses is read from KV.
-pub struct KvShardStore {
+pub struct KvShardStore<C: VotingCurve> {
     pub(crate) cb: KvCallbacks,
+    curve: PhantomData<C>,
 }
 
-impl KvShardStore {
+impl<C: VotingCurve> KvShardStore<C> {
     pub fn new(cb: KvCallbacks) -> Self {
-        Self { cb }
+        Self {
+            cb,
+            curve: PhantomData,
+        }
     }
 }
 
@@ -331,15 +337,15 @@ impl KvShardStore {
 // ShardStore implementation
 // ---------------------------------------------------------------------------
 
-impl ShardStore for KvShardStore {
-    type H = MerkleHashVote;
+impl<C: VotingCurve> ShardStore for KvShardStore<C> {
+    type H = MerkleHashVote<C>;
     type CheckpointId = u32;
     type Error = KvError;
 
     fn get_shard(
         &self,
         shard_root: Address,
-    ) -> Result<Option<LocatedPrunableTree<MerkleHashVote>>, KvError> {
+    ) -> Result<Option<LocatedPrunableTree<MerkleHashVote<C>>>, KvError> {
         let idx = shard_root.index();
         let key = shard_key(idx);
         let Some(blob) = self.cb.get(&key)? else {
@@ -351,7 +357,7 @@ impl ShardStore for KvShardStore {
         }
     }
 
-    fn last_shard(&self) -> Result<Option<LocatedPrunableTree<MerkleHashVote>>, KvError> {
+    fn last_shard(&self) -> Result<Option<LocatedPrunableTree<MerkleHashVote<C>>>, KvError> {
         let prefix = [SHARD_PREFIX];
         let mut iter = self.cb.iter(&prefix, true /* reverse */);
         let Some((key, val)) = iter.next() else {
@@ -369,7 +375,10 @@ impl ShardStore for KvShardStore {
         }
     }
 
-    fn put_shard(&mut self, subtree: LocatedPrunableTree<MerkleHashVote>) -> Result<(), KvError> {
+    fn put_shard(
+        &mut self,
+        subtree: LocatedPrunableTree<MerkleHashVote<C>>,
+    ) -> Result<(), KvError> {
         let idx = subtree.root_addr().index();
         let key = shard_key(idx);
         let blob = write_shard_vote(subtree.root()).map_err(|_| KvError::Serialization)?;
@@ -411,7 +420,7 @@ impl ShardStore for KvShardStore {
         Ok(())
     }
 
-    fn get_cap(&self) -> Result<PrunableTree<MerkleHashVote>, KvError> {
+    fn get_cap(&self) -> Result<PrunableTree<MerkleHashVote<C>>, KvError> {
         let key = cap_key();
         let Some(blob) = self.cb.get(&key)? else {
             return Ok(Tree::empty());
@@ -419,7 +428,7 @@ impl ShardStore for KvShardStore {
         read_shard_vote(&blob).map_err(|_| KvError::Deserialization)
     }
 
-    fn put_cap(&mut self, cap: PrunableTree<MerkleHashVote>) -> Result<(), KvError> {
+    fn put_cap(&mut self, cap: PrunableTree<MerkleHashVote<C>>) -> Result<(), KvError> {
         let key = cap_key();
         let blob = write_shard_vote(&cap).map_err(|_| KvError::Serialization)?;
         self.cb.set(&key, &blob)

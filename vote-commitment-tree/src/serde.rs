@@ -32,6 +32,8 @@ use shardtree::{
     Node, PrunableTree, RetentionFlags, Tree,
 };
 
+use voting_traits::VotingCurve;
+
 use crate::hash::MerkleHashVote;
 
 const SHARD_SER_VERSION: u8 = 1;
@@ -39,11 +41,14 @@ const NODE_NIL: u8 = 0;
 const NODE_LEAF: u8 = 1;
 const NODE_PARENT: u8 = 2;
 
-fn write_hash<W: Write>(w: &mut W, h: &MerkleHashVote) -> io::Result<()> {
+fn write_hash<C: VotingCurve, W: Write>(w: &mut W, h: &MerkleHashVote<C>) -> io::Result<()> {
     w.write_all(&h.to_bytes())
 }
 
-fn write_node<W: Write>(w: &mut W, tree: &PrunableTree<MerkleHashVote>) -> io::Result<()> {
+fn write_node<C: VotingCurve, W: Write>(
+    w: &mut W,
+    tree: &PrunableTree<MerkleHashVote<C>>,
+) -> io::Result<()> {
     match tree.deref() {
         Node::Parent { ann, left, right } => {
             w.write_all(&[NODE_PARENT])?;
@@ -72,21 +77,23 @@ fn write_node<W: Write>(w: &mut W, tree: &PrunableTree<MerkleHashVote>) -> io::R
 }
 
 /// Serialize a `PrunableTree<MerkleHashVote>` to a versioned blob.
-pub fn write_shard_vote(tree: &PrunableTree<MerkleHashVote>) -> io::Result<Vec<u8>> {
+pub fn write_shard_vote<C: VotingCurve>(
+    tree: &PrunableTree<MerkleHashVote<C>>,
+) -> io::Result<Vec<u8>> {
     let mut buf = Vec::new();
     buf.push(SHARD_SER_VERSION);
     write_node(&mut buf, tree)?;
     Ok(buf)
 }
 
-fn read_hash<R: Read>(r: &mut R) -> io::Result<MerkleHashVote> {
+fn read_hash<C: VotingCurve, R: Read>(r: &mut R) -> io::Result<MerkleHashVote<C>> {
     let mut bytes = [0u8; 32];
     r.read_exact(&mut bytes)?;
     MerkleHashVote::from_bytes(&bytes)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid MerkleHashVote"))
 }
 
-fn read_node<R: Read>(r: &mut R) -> io::Result<PrunableTree<MerkleHashVote>> {
+fn read_node<C: VotingCurve, R: Read>(r: &mut R) -> io::Result<PrunableTree<MerkleHashVote<C>>> {
     let mut tag = [0u8; 1];
     r.read_exact(&mut tag)?;
     match tag[0] {
@@ -118,7 +125,7 @@ fn read_node<R: Read>(r: &mut R) -> io::Result<PrunableTree<MerkleHashVote>> {
 }
 
 /// Deserialize a shard blob produced by [`write_shard_vote`].
-pub fn read_shard_vote(data: &[u8]) -> io::Result<PrunableTree<MerkleHashVote>> {
+pub fn read_shard_vote<C: VotingCurve>(data: &[u8]) -> io::Result<PrunableTree<MerkleHashVote<C>>> {
     let mut cur = Cursor::new(data);
     let mut version = [0u8; 1];
     cur.read_exact(&mut version)?;

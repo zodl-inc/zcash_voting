@@ -3560,12 +3560,14 @@ dependencies = [
 name = "vote-commitment-tree"
 version = "0.10.1-rc.3"
 dependencies = [
+ "ff",
  "imt-tree",
  "incrementalmerkletree 0.8.2",
  "rand 0.8.7",
  "shardtree 0.7.1",
  "voting-circuits",
  "voting-crypto-deps",
+ "voting-traits",
 ]
 
 [[package]]
@@ -3573,6 +3575,20 @@ name = "vote-commitment-tree-client"
 version = "0.12.1-rc.3"
 dependencies = [
  "base64",
+ "ff",
+ "hex",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "vote-commitment-tree",
+ "voting-crypto-deps",
+ "voting-traits",
+]
+
+[[package]]
+name = "vote-tree-cli"
+version = "0.1.0"
+dependencies = [
  "bytes",
  "clap",
  "hex",
@@ -3580,11 +3596,9 @@ dependencies = [
  "hyper",
  "hyper-rustls",
  "hyper-util",
- "serde",
- "serde_json",
- "thiserror",
  "tokio",
  "vote-commitment-tree",
+ "vote-commitment-tree-client",
  "voting-crypto-deps",
 ]
 

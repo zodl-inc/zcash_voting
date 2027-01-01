@@ -9,8 +9,9 @@ pub(crate) use crate::backend::pasta_curves;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, RwLock};
 
-use vote_commitment_tree::{MerklePath, TreeClient, TreeSyncApi};
-use vote_commitment_tree_client::http_sync_api::HttpTreeSyncApi;
+use vote_commitment_tree::TreeSyncApi;
+
+use crate::curve::{HttpTreeSyncApi, MerklePath, SelectedCurve, TreeClient};
 
 use crate::storage::{queries, VotingDb};
 use crate::types::VotingError;
@@ -36,11 +37,11 @@ impl From<(MerklePath, u32)> for VanWitness {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::curve::MemoryTreeServer;
     use pasta_curves::group::ff::PrimeField;
     use pasta_curves::Fp;
     use std::sync::mpsc;
     use std::time::Duration;
-    use vote_commitment_tree::MemoryTreeServer;
 
     use crate::{governance::BALLOT_DIVISOR, round::RoundParams, types::NoteInfo};
 
@@ -201,15 +202,17 @@ mod tests {
             release: mpsc::Receiver<()>,
         }
 
-        impl TreeSyncApi for BlockingApi {
+        impl TreeSyncApi<SelectedCurve> for BlockingApi {
             type Error = std::convert::Infallible;
 
             fn get_block_commitments(
                 &self,
                 _from_height: u32,
                 _to_height: u32,
-            ) -> Result<vote_commitment_tree::sync_api::BlockCommitmentsPage, Self::Error>
-            {
+            ) -> Result<
+                vote_commitment_tree::sync_api::BlockCommitmentsPage<SelectedCurve>,
+                Self::Error,
+            > {
                 unreachable!("empty tree does not fetch commitment pages")
             }
 
@@ -219,7 +222,8 @@ mod tests {
 
             fn get_tree_state(
                 &self,
-            ) -> Result<vote_commitment_tree::sync_api::TreeState, Self::Error> {
+            ) -> Result<vote_commitment_tree::sync_api::TreeState<SelectedCurve>, Self::Error>
+            {
                 self.entered.send(()).unwrap();
                 self.release.recv().unwrap();
                 Ok(vote_commitment_tree::sync_api::TreeState {
@@ -465,12 +469,12 @@ impl VoteTreeSync {
         api: &A,
     ) -> Result<u32, VotingError>
     where
-        A: TreeSyncApi,
+        A: TreeSyncApi<SelectedCurve>,
     {
         self.coordinated(round_id, || self.sync_locked(db, round_id, api))
     }
 
-    fn sync_locked<A: TreeSyncApi>(
+    fn sync_locked<A: TreeSyncApi<SelectedCurve>>(
         &self,
         db: &VotingDb,
         round_id: &str,

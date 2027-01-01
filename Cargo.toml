@@ -5,6 +5,7 @@ members = [
     "zcash_voting",
     "vote-commitment-tree",
     "vote-commitment-tree-client",
+    "vote-tree-cli",
     "wallet-example",
 ]
 # The default root build is the Zakura application path. LRZ and the
@@ -19,6 +20,9 @@ resolver = "2"
 [workspace.dependencies]
 voting-circuits = { version = "=0.17.0-rc.0", default-features = false }
 voting-crypto-deps = { version = "=0.6.1-rc.3", default-features = false }
+voting-traits = "=0.1.0"
+# The `ff` release whose traits both cryptography backends implement.
+ff = { version = "0.14", default-features = false }
 # Zakura publishes protocol as `zakura-protocol` with lib name `zcash_protocol`.
 # Packages select one of these through the `zakura` / `lrz` features.
 zcash_protocol = { version = "=8.0.0-alpha.12", package = "zakura-protocol", default-features = false }

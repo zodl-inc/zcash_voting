@@ -10,7 +10,7 @@
 //! [`crate::sync_api::TreeSyncApi`]. This is a sync-protocol concern, not a
 //! tree concern, so it lives in a separate wrapper rather than on the core
 //! tree type. [`MemoryTreeServer`] is a convenience alias for
-//! `SyncableServer<MemoryShardStore<…>>`.
+//! `SyncableServer<C, MemoryShardStore<…>>`.
 //!
 //! In production, [`TreeServer`] is backed by a [`KvShardStore`] so all shard
 //! reads/writes go directly to the Cosmos KV store through Go callbacks,
@@ -18,13 +18,14 @@
 
 use std::collections::BTreeMap;
 
+use ff::PrimeField as _;
 use incrementalmerkletree::{Hashable, Level, Retention};
 use shardtree::{
     error::ShardTreeError,
     store::{memory::MemoryShardStore, ShardStore},
     ShardTree,
 };
-use voting_crypto_deps::pasta_curves::{group::ff::PrimeField, Fp};
+use voting_traits::VotingCurve;
 
 use crate::hash::{MerkleHashVote, MAX_CHECKPOINTS, SHARD_HEIGHT, TREE_DEPTH};
 use crate::kv_shard_store::{KvCallbacks, KvError, KvShardStore};
@@ -44,9 +45,7 @@ use crate::sync_api::BlockCommitments;
 /// callers. For [`MemoryTreeServer`] the error type is `Infallible`, so those
 /// results can be safely `.unwrap()`-ed; for [`TreeServer`] the error type is
 /// [`crate::kv_shard_store::KvError`] and must be propagated.
-pub struct GenericTreeServer<
-    S: shardtree::store::ShardStore<H = MerkleHashVote, CheckpointId = u32>,
-> {
+pub struct GenericTreeServer<S: ShardStore<CheckpointId = u32>> {
     pub(crate) inner: ShardTree<S, { TREE_DEPTH as u8 }, { SHARD_HEIGHT }>,
     /// Latest checkpoint id (block height) that has been recorded.
     pub(crate) latest_checkpoint: Option<u32>,
@@ -55,7 +54,7 @@ pub struct GenericTreeServer<
 }
 
 /// Production vote commitment tree backed by the Cosmos KV store.
-pub type TreeServer = GenericTreeServer<KvShardStore>;
+pub type TreeServer<C> = GenericTreeServer<KvShardStore<C>>;
 
 /// A [`GenericTreeServer`] augmented with per-block leaf tracking for the
 /// [`crate::sync_api::TreeSyncApi`].
@@ -66,12 +65,13 @@ pub type TreeServer = GenericTreeServer<KvShardStore>;
 /// [`GenericTreeServer`].
 ///
 /// Use the [`MemoryTreeServer`] type alias for the common in-memory case.
-pub struct SyncableServer<S: ShardStore<H = MerkleHashVote, CheckpointId = u32>> {
+pub struct SyncableServer<C: VotingCurve, S: ShardStore<H = MerkleHashVote<C>, CheckpointId = u32>>
+{
     pub(crate) tree: GenericTreeServer<S>,
     /// Completed blocks: height → commitments (populated on `checkpoint`).
-    pub(crate) blocks: BTreeMap<u32, BlockCommitments>,
+    pub(crate) blocks: BTreeMap<u32, BlockCommitments<C>>,
     /// Leaves accumulated for the current (not yet checkpointed) block.
-    pending_leaves: Vec<MerkleHashVote>,
+    pending_leaves: Vec<MerkleHashVote<C>>,
     /// Start index for the pending block.
     pending_start: u64,
 }
@@ -81,8 +81,8 @@ pub struct SyncableServer<S: ShardStore<H = MerkleHashVote, CheckpointId = u32>>
 /// This is a type alias for [`SyncableServer`] backed by [`MemoryShardStore`].
 /// It supports [`crate::sync_api::TreeSyncApi`] via per-block leaf tracking
 /// inside `SyncableServer`. Tests that do not need sync can use
-/// `GenericTreeServer<MemoryShardStore<MerkleHashVote, u32>>` directly.
-pub type MemoryTreeServer = SyncableServer<MemoryShardStore<MerkleHashVote, u32>>;
+/// `GenericTreeServer<MemoryShardStore<MerkleHashVote<C>, u32>>` directly.
+pub type MemoryTreeServer<C> = SyncableServer<C, MemoryShardStore<MerkleHashVote<C>, u32>>;
 
 // ---------------------------------------------------------------------------
 // AppendFromKvError
@@ -95,7 +95,7 @@ pub enum AppendFromKvError {
     Kv(KvError),
     /// A leaf key was missing from the application KV store.
     MissingLeaf(u64),
-    /// A leaf blob had an unexpected length or a non-canonical Fp encoding.
+    /// A leaf blob had an unexpected length or a non-canonical field element encoding.
     MalformedLeaf(u64),
     /// The underlying `ShardTree` rejected the append (e.g. tree full or
     /// storage error).
@@ -168,7 +168,7 @@ impl<E> From<ShardTreeError<E>> for CheckpointError<E> {
 // TreeServer constructor
 // ---------------------------------------------------------------------------
 
-impl TreeServer {
+impl<C: VotingCurve> TreeServer<C> {
     /// Create a new KV-backed tree server.
     ///
     /// `next_position` is `CommitmentTreeState.NextIndex` from KV (0 on first
@@ -193,7 +193,7 @@ impl TreeServer {
 // TreeServer: append_from_kv (delta-append directly from KV)
 // ---------------------------------------------------------------------------
 
-impl TreeServer {
+impl<C: VotingCurve> TreeServer<C> {
     /// Append `count` leaves starting at `cursor` by reading them directly
     /// from the application KV store via KV callbacks, skipping the Go-side
     /// leaf fetch and CGO serialization round-trip.
@@ -219,7 +219,7 @@ impl TreeServer {
             }
             let mut repr = [0u8; 32];
             repr.copy_from_slice(&blob);
-            let fp: Option<Fp> = Fp::from_repr(repr).into();
+            let fp: Option<C::Base> = C::Base::from_repr(repr).into();
             let fp = fp.ok_or(AppendFromKvError::MalformedLeaf(i))?;
             self.append(fp).map_err(AppendFromKvError::Tree)?;
         }
@@ -241,7 +241,7 @@ impl TreeServer {
 // SyncableServer constructor
 // ---------------------------------------------------------------------------
 
-impl SyncableServer<MemoryShardStore<MerkleHashVote, u32>> {
+impl<C: VotingCurve> MemoryTreeServer<C> {
     /// Create an empty in-memory syncable tree.
     pub fn empty() -> Self {
         Self {
@@ -261,9 +261,10 @@ impl SyncableServer<MemoryShardStore<MerkleHashVote, u32>> {
 // SyncableServer: shared impl for all S
 // ---------------------------------------------------------------------------
 
-impl<S> SyncableServer<S>
+impl<C, S> SyncableServer<C, S>
 where
-    S: ShardStore<H = MerkleHashVote, CheckpointId = u32>,
+    C: VotingCurve,
+    S: ShardStore<H = MerkleHashVote<C>, CheckpointId = u32>,
     S::Error: std::fmt::Debug,
 {
     /// Wrap an existing [`GenericTreeServer`] with sync tracking.
@@ -277,7 +278,7 @@ where
     }
 
     /// Append a single leaf and record it in the pending block.
-    pub fn append(&mut self, leaf: Fp) -> Result<u64, ShardTreeError<S::Error>> {
+    pub fn append(&mut self, leaf: C::Base) -> Result<u64, ShardTreeError<S::Error>> {
         let hash = MerkleHashVote::from_fp(leaf);
         let idx = self.tree.append(leaf)?;
         self.pending_leaves.push(hash);
@@ -285,7 +286,11 @@ where
     }
 
     /// Append two leaves (e.g. new VAN + VC from `MsgCastVote`).
-    pub fn append_two(&mut self, first: Fp, second: Fp) -> Result<u64, ShardTreeError<S::Error>> {
+    pub fn append_two(
+        &mut self,
+        first: C::Base,
+        second: C::Base,
+    ) -> Result<u64, ShardTreeError<S::Error>> {
         let idx = self.append(first)?;
         self.append(second)?;
         Ok(idx)
@@ -313,12 +318,12 @@ where
     }
 
     /// Current Merkle root (at the latest checkpoint).
-    pub fn root(&self) -> Fp {
+    pub fn root(&self) -> C::Base {
         self.tree.root()
     }
 
     /// Root at a specific checkpoint height.
-    pub fn root_at_height(&self, height: u32) -> Option<Fp> {
+    pub fn root_at_height(&self, height: u32) -> Option<C::Base> {
         self.tree.root_at_height(height)
     }
 
@@ -328,7 +333,7 @@ where
     }
 
     /// Build a Merkle path for the leaf at `position` at `anchor_height`.
-    pub fn path(&self, position: u64, anchor_height: u32) -> Option<MerklePath> {
+    pub fn path(&self, position: u64, anchor_height: u32) -> Option<MerklePath<C>> {
         self.tree.path(position, anchor_height)
     }
 
@@ -342,16 +347,17 @@ where
 // Shared impl for all GenericTreeServer<S>
 // ---------------------------------------------------------------------------
 
-impl<S> GenericTreeServer<S>
+impl<C, S> GenericTreeServer<S>
 where
-    S: shardtree::store::ShardStore<H = MerkleHashVote, CheckpointId = u32>,
+    C: VotingCurve,
+    S: ShardStore<H = MerkleHashVote<C>, CheckpointId = u32>,
     S::Error: std::fmt::Debug,
 {
     /// Append a single leaf (e.g. one VAN from `MsgDelegateVote`).
     ///
     /// The leaf is marked so witnesses can be generated for it later.
     /// Returns the leaf index.
-    pub fn append(&mut self, leaf: Fp) -> Result<u64, ShardTreeError<S::Error>> {
+    pub fn append(&mut self, leaf: C::Base) -> Result<u64, ShardTreeError<S::Error>> {
         let index = self.next_position;
         let hash = MerkleHashVote::from_fp(leaf);
         self.inner.append(hash, Retention::Marked)?;
@@ -362,7 +368,11 @@ where
     /// Append two leaves (e.g. new VAN + VC from `MsgCastVote`).
     ///
     /// Returns the index of the first leaf.
-    pub fn append_two(&mut self, first: Fp, second: Fp) -> Result<u64, ShardTreeError<S::Error>> {
+    pub fn append_two(
+        &mut self,
+        first: C::Base,
+        second: C::Base,
+    ) -> Result<u64, ShardTreeError<S::Error>> {
         let index = self.append(first)?;
         self.append(second)?;
         Ok(index)
@@ -392,23 +402,23 @@ where
     }
 
     /// Current Merkle root (at the latest checkpoint).
-    pub fn root(&self) -> Fp {
+    pub fn root(&self) -> C::Base {
         if let Some(id) = self.latest_checkpoint {
             self.inner
                 .root_at_checkpoint_id(&id)
                 .ok()
                 .flatten()
                 .map(|h| h.0)
-                .unwrap_or_else(|| MerkleHashVote::empty_root(Level::from(TREE_DEPTH as u8)).0)
+                .unwrap_or_else(|| MerkleHashVote::<C>::empty_root(Level::from(TREE_DEPTH as u8)).0)
         } else {
-            MerkleHashVote::empty_root(Level::from(TREE_DEPTH as u8)).0
+            MerkleHashVote::<C>::empty_root(Level::from(TREE_DEPTH as u8)).0
         }
     }
 
     /// Root at a specific checkpoint height (anchor lookup).
     ///
     /// Returns `None` if the checkpoint does not exist.
-    pub fn root_at_height(&self, height: u32) -> Option<Fp> {
+    pub fn root_at_height(&self, height: u32) -> Option<C::Base> {
         self.inner
             .root_at_checkpoint_id(&height)
             .ok()
@@ -431,7 +441,7 @@ where
     /// checkpoint `anchor_height`.
     ///
     /// Returns `None` if the position or checkpoint is invalid.
-    pub fn path(&self, position: u64, anchor_height: u32) -> Option<MerklePath> {
+    pub fn path(&self, position: u64, anchor_height: u32) -> Option<MerklePath<C>> {
         let pos = incrementalmerkletree::Position::from(position);
         self.inner
             .witness_at_checkpoint_id(pos, &anchor_height)

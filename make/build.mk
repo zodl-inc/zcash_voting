@@ -12,7 +12,13 @@ LRZ_TARGET_DIR    := $(ROOT)/target/lrz
 VCT_TARGET_DIR    := $(ROOT)/target/vct
 
 APP_PACKAGES  := -p zcash_voting -p zcash-voting-wallet-example
-VCT_PACKAGES  := -p vote-commitment-tree -p vote-commitment-tree-client
+VCT_LIBRARIES := -p vote-commitment-tree -p vote-commitment-tree-client
+VCT_PACKAGES  := $(VCT_LIBRARIES) -p vote-tree-cli
+
+# The tree libraries have no backend features. Their tests choose a backend
+# through the features of their development dependencies.
+VCT_ZAKURA_FEATURES := vote-commitment-tree-client/http,voting-crypto-deps/vct,voting-circuits/default
+VCT_LRZ_FEATURES    := vote-commitment-tree-client/http,vote-tree-cli/lrz,voting-crypto-deps/lrz-vct,voting-circuits/lrz
 
 # Profile from .config/nextest.toml. `agent` reports failures only; `ci`
 # runs the whole suite without failing fast.
@@ -45,24 +51,23 @@ test-lrz: ## Run the LRZ Ironwood / NU6.3 test suite
 		cargo nextest run -P $(NEXTEST_PROFILE) $(APP_PACKAGES) \
 		--all-targets --no-default-features --features lrz --locked
 
-# Library-only checks keep the circuit dev-dependency from enabling the full
-# crypto family and hiding missing features in the standalone tree libraries.
-check-vct: ## Type-check standalone tree libraries on both backends
+# Library-only checks keep the circuit dev-dependency from enabling a backend
+# and hiding a library that names one.
+check-vct: ## Type-check standalone tree libraries without a backend
 	@CARGO_TARGET_DIR="$(VCT_TARGET_DIR)" \
-		cargo check $(VCT_PACKAGES) --lib --no-default-features \
-		--features vote-commitment-tree/lrz,vote-commitment-tree-client/lrz --locked
+		cargo check $(VCT_LIBRARIES) --lib --locked
 	@CARGO_TARGET_DIR="$(VCT_TARGET_DIR)" \
-		cargo check $(VCT_PACKAGES) --lib --locked
+		cargo check $(VCT_LIBRARIES) --lib \
+		--features vote-commitment-tree-client/http --locked
 
 test-vct: ## Run the vote-commitment-tree crates on both backends
 	@CARGO_TARGET_DIR="$(VCT_TARGET_DIR)" \
 		cargo nextest run -P $(NEXTEST_PROFILE) $(VCT_PACKAGES) \
 		--all-targets --no-default-features \
-		--features vote-commitment-tree/lrz,vote-commitment-tree-client/lrz,vote-commitment-tree-client/cli \
-		--locked
+		--features $(VCT_LRZ_FEATURES) --locked
 	@CARGO_TARGET_DIR="$(VCT_TARGET_DIR)" \
 		cargo nextest run -P $(NEXTEST_PROFILE) $(VCT_PACKAGES) \
-		--all-targets --features vote-commitment-tree-client/cli --locked
+		--all-targets --features $(VCT_ZAKURA_FEATURES) --locked
 
 proofs: ## Run the #[ignore] Halo2 proof tests (release only; slow)
 	@CARGO_TARGET_DIR="$(ZAKURA_TARGET_DIR)" \
@@ -80,7 +85,7 @@ msrv: ## Check every package at the 1.97 MSRV
 		--no-default-features --features lrz --locked
 	@CARGO_TARGET_DIR="$(VCT_TARGET_DIR)/msrv" \
 		cargo +1.97.0 check $(VCT_PACKAGES) --all-targets \
-		--features vote-commitment-tree-client/cli --locked
+		--features $(VCT_ZAKURA_FEATURES) --locked
 
 FMT_FLAGS ?= --check
 fmt: ## Check formatting (FMT_FLAGS= applies formatting)

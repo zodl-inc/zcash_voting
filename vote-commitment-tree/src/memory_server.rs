@@ -2,8 +2,8 @@
 //! tracking and implements [`TreeSyncApi`] for in-process sync.
 //!
 //! [`MemoryTreeServer`] is a convenience alias for
-//! `SyncableServer<MemoryShardStore<…>>`. Tests that do not need sync can use
-//! `GenericTreeServer<MemoryShardStore<MerkleHashVote, u32>>` directly.
+//! `SyncableServer<C, MemoryShardStore<…>>`. Tests that do not need sync can use
+//! `GenericTreeServer<MemoryShardStore<MerkleHashVote<C>, u32>>` directly.
 //!
 //! For the production incremental path use [`crate::server::TreeServer`]
 //! backed by [`crate::kv_shard_store::KvShardStore`].
@@ -11,7 +11,7 @@
 use std::convert::Infallible;
 
 use shardtree::store::ShardStore;
-use voting_crypto_deps::pasta_curves::Fp;
+use voting_traits::VotingCurve;
 
 use crate::hash::MerkleHashVote;
 use crate::server::SyncableServer;
@@ -21,9 +21,10 @@ use crate::sync_api::{BlockCommitmentsPage, TreeState, TreeSyncApi};
 // TreeSyncApi implementation for SyncableServer<S>
 // ---------------------------------------------------------------------------
 
-impl<S> TreeSyncApi for SyncableServer<S>
+impl<C, S> TreeSyncApi<C> for SyncableServer<C, S>
 where
-    S: ShardStore<H = MerkleHashVote, CheckpointId = u32>,
+    C: VotingCurve,
+    S: ShardStore<H = MerkleHashVote<C>, CheckpointId = u32>,
     S::Error: std::fmt::Debug,
 {
     /// `SyncableServer` never fails when serving sync data — the `blocks` map
@@ -34,7 +35,7 @@ where
         &self,
         from_height: u32,
         to_height: u32,
-    ) -> Result<BlockCommitmentsPage, Infallible> {
+    ) -> Result<BlockCommitmentsPage<C>, Infallible> {
         let blocks = self
             .blocks
             .range(from_height..=to_height)
@@ -46,11 +47,11 @@ where
         })
     }
 
-    fn get_root_at_height(&self, height: u32) -> Result<Option<Fp>, Infallible> {
+    fn get_root_at_height(&self, height: u32) -> Result<Option<C::Base>, Infallible> {
         Ok(self.root_at_height(height))
     }
 
-    fn get_tree_state(&self) -> Result<TreeState, Infallible> {
+    fn get_tree_state(&self) -> Result<TreeState<C>, Infallible> {
         Ok(TreeState {
             next_index: self.size(),
             root: self.root(),
@@ -65,10 +66,11 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::anchor::Anchor;
-    use crate::hash::EMPTY_ROOTS;
-    use crate::server::{CheckpointError, MemoryTreeServer};
+    use crate::server::CheckpointError;
+    use voting_crypto_deps::{pasta_curves::Fp, Pallas};
+
+    type MemoryTreeServer = crate::server::MemoryTreeServer<Pallas>;
 
     fn fp(x: u64) -> Fp {
         Fp::from(x)
@@ -87,12 +89,13 @@ mod tests {
         use crate::hash::{MerkleHashVote, TREE_DEPTH};
         use incrementalmerkletree::{Hashable, Level};
 
-        let leaf = MerkleHashVote::empty_leaf();
-        assert_eq!(EMPTY_ROOTS[0], leaf);
+        let leaf = MerkleHashVote::<Pallas>::empty_leaf();
+        assert_eq!(MerkleHashVote::empty_root(Level::from(0)), leaf);
         let mut expected = leaf;
         for level in 0..TREE_DEPTH {
-            assert_eq!(EMPTY_ROOTS[level], expected, "level {level}");
-            expected = MerkleHashVote::combine(Level::from(level as u8), &expected, &expected);
+            let level = Level::from(level as u8);
+            assert_eq!(MerkleHashVote::empty_root(level), expected, "{level:?}");
+            expected = MerkleHashVote::combine(level, &expected, &expected);
         }
     }
 
@@ -135,7 +138,7 @@ mod tests {
 
     #[test]
     fn anchor_empty_tree() {
-        let anchor = Anchor::empty_tree();
+        let anchor = Anchor::<Pallas>::empty_tree();
         let tree = MemoryTreeServer::empty();
         assert_eq!(anchor.inner(), tree.root());
     }

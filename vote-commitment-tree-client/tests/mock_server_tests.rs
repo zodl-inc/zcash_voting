@@ -12,13 +12,20 @@ use std::{
 };
 
 use base64::prelude::*;
-use voting_crypto_deps::pasta_curves::{group::ff::PrimeField, Fp};
+use voting_crypto_deps::{
+    pasta_curves::{group::ff::PrimeField, Fp},
+    Pallas,
+};
 
-use vote_commitment_tree::{TreeClient, TreeSyncApi};
+use vote_commitment_tree::TreeSyncApi;
 use vote_commitment_tree_client::{
-    http_sync_api::{HttpSyncError, HttpTreeSyncApi},
+    http_sync_api::HttpSyncError,
     transport::{Transport, TransportError, TransportResponse},
 };
+
+type HttpTreeSyncApi = vote_commitment_tree_client::http_sync_api::HttpTreeSyncApi<Pallas>;
+type MemoryTreeServer = vote_commitment_tree::MemoryTreeServer<Pallas>;
+type TreeClient = vote_commitment_tree::TreeClient<Pallas>;
 
 const BASE_URL: &str = "http://node.example";
 const TEST_ROUND: &str = "aabbccdd";
@@ -185,7 +192,7 @@ fn get_block_commitments_empty() {
 
 #[test]
 fn full_sync_pipeline() {
-    let mut tree_server = vote_commitment_tree::MemoryTreeServer::empty();
+    let mut tree_server = MemoryTreeServer::empty();
     tree_server.append(fp(10)).unwrap();
     tree_server.checkpoint(1).unwrap();
     let root_at_1 = tree_server.root_at_height(1).unwrap();
@@ -247,7 +254,7 @@ fn full_sync_pipeline() {
 
 #[test]
 fn full_sync_uses_paginated_leaf_responses() {
-    let mut tree_server = vote_commitment_tree::MemoryTreeServer::empty();
+    let mut tree_server = MemoryTreeServer::empty();
     tree_server.append(fp(10)).unwrap();
     tree_server.checkpoint(1).unwrap();
     let root_at_1 = tree_server.root_at_height(1).unwrap();
@@ -295,7 +302,7 @@ fn full_sync_uses_paginated_leaf_responses() {
 
 #[test]
 fn incremental_sync() {
-    let mut tree_server = vote_commitment_tree::MemoryTreeServer::empty();
+    let mut tree_server = MemoryTreeServer::empty();
     tree_server.append(fp(10)).unwrap();
     tree_server.checkpoint(1).unwrap();
     let root_at_1 = tree_server.root_at_height(1).unwrap();
@@ -402,7 +409,7 @@ fn empty_tree_sync() {
 
 #[test]
 fn witness_hex_roundtrip() {
-    let mut tree_server = vote_commitment_tree::MemoryTreeServer::empty();
+    let mut tree_server = MemoryTreeServer::empty();
     tree_server.append(fp(42)).unwrap();
     tree_server.checkpoint(1).unwrap();
     let root = tree_server.root_at_height(1).unwrap();
@@ -439,6 +446,7 @@ fn witness_hex_roundtrip() {
 
     let witness_hex = hex::encode(client.witness(0, 1).unwrap().to_bytes());
     let decoded_bytes = hex::decode(&witness_hex).unwrap();
-    let decoded_path = vote_commitment_tree::MerklePath::from_bytes(&decoded_bytes).unwrap();
+    let decoded_path =
+        vote_commitment_tree::MerklePath::<Pallas>::from_bytes(&decoded_bytes).unwrap();
     assert!(decoded_path.verify(fp(42), root));
 }

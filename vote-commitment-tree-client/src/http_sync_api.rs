@@ -5,10 +5,10 @@
 //! - `get_root_at_height(h)`   → `GET /shielded-vote/v1/commitment-tree/{round_id}/{h}`
 //! - `get_block_commitments()` → `GET /shielded-vote/v1/commitment-tree/{round_id}/leaves?from_height=X&to_height=Y`
 
-use std::sync::Arc;
+use std::{marker::PhantomData, sync::Arc};
 
 use vote_commitment_tree::sync_api::{BlockCommitmentsPage, TreeState, TreeSyncApi};
-use voting_crypto_deps::pasta_curves::Fp;
+use voting_traits::VotingCurve;
 
 use crate::transport::{Transport, TransportError, TransportResponse};
 use crate::types::{
@@ -52,15 +52,16 @@ pub enum HttpSyncError {
 /// and JSON parsing without selecting an HTTP stack for library consumers.
 /// Each instance is scoped to a specific voting round via `round_id`
 /// (hex-encoded in URL paths).
-pub struct HttpTreeSyncApi {
+pub struct HttpTreeSyncApi<C: VotingCurve> {
     transport: Arc<dyn Transport>,
     /// Base URL of the chain's REST API (e.g. `http://localhost:1317`).
     base_url: String,
     /// Hex-encoded round ID for per-round tree endpoints.
     round_id: String,
+    curve: PhantomData<C>,
 }
 
-impl HttpTreeSyncApi {
+impl<C: VotingCurve> HttpTreeSyncApi<C> {
     /// Create a new HTTP sync API client for a specific voting round.
     ///
     /// `base_url` should be the root of the chain's REST API, without a trailing
@@ -75,6 +76,7 @@ impl HttpTreeSyncApi {
             base_url: base_url.into(),
             round_id: round_id.into(),
             transport,
+            curve: PhantomData,
         }
     }
 
@@ -101,10 +103,10 @@ impl HttpTreeSyncApi {
     }
 }
 
-impl TreeSyncApi for HttpTreeSyncApi {
+impl<C: VotingCurve> TreeSyncApi<C> for HttpTreeSyncApi<C> {
     type Error = HttpSyncError;
 
-    fn get_tree_state(&self) -> Result<TreeState, Self::Error> {
+    fn get_tree_state(&self) -> Result<TreeState<C>, Self::Error> {
         let url = format!(
             "{}/shielded-vote/v1/commitment-tree/{}/latest",
             self.base_url, self.round_id
@@ -116,7 +118,7 @@ impl TreeSyncApi for HttpTreeSyncApi {
             .map_err(HttpSyncError::Parse)
     }
 
-    fn get_root_at_height(&self, height: u32) -> Result<Option<Fp>, Self::Error> {
+    fn get_root_at_height(&self, height: u32) -> Result<Option<C::Base>, Self::Error> {
         let url = format!(
             "{}/shielded-vote/v1/commitment-tree/{}/{}",
             self.base_url, self.round_id, height
@@ -124,7 +126,7 @@ impl TreeSyncApi for HttpTreeSyncApi {
         let resp: QueryCommitmentTreeResponse = self.get_json(url)?;
         match resp.tree {
             Some(state) => {
-                let ts = state.into_tree_state().map_err(HttpSyncError::Parse)?;
+                let ts = state.into_tree_state::<C>().map_err(HttpSyncError::Parse)?;
                 Ok(Some(ts.root))
             }
             None => Ok(None),
@@ -135,7 +137,7 @@ impl TreeSyncApi for HttpTreeSyncApi {
         &self,
         from_height: u32,
         to_height: u32,
-    ) -> Result<BlockCommitmentsPage, Self::Error> {
+    ) -> Result<BlockCommitmentsPage<C>, Self::Error> {
         let url = format!(
             "{}/shielded-vote/v1/commitment-tree/{}/leaves?from_height={}&to_height={}",
             self.base_url, self.round_id, from_height, to_height
