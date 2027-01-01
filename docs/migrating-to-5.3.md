@@ -289,11 +289,21 @@ stop the database from opening.
 post-quantum item (typecode `0x04`) and stores it. `zcash_client_sqlite
 0.25.0-pre.0`, which this branch uses, refuses such a key, at import and in a
 stored account.
-`init_wallet_db` then fails for the whole database. The debug output of the error
-has `Unable to parse UFVK for account ...`; its message names only the migration
-adapter. The failed upgrade changes nothing, so the earlier version of the
-application still opens the file. Remove such an account with that version before
-the upgrade.
+`init_wallet_db` then fails for the whole database. What the failed upgrade leaves
+behind depends on the encoding in which 0.24.0 stored the key:
+
+- Revision 0: a check before the migrations refuses the key. The debug output of
+  the error has `Unable to parse UFVK for account ...`; its message names only the
+  migration adapter. The failed upgrade changes nothing, so the earlier version of
+  the application still opens the file.
+- Revision 2, for example a key with an expiry height: the check accepts the key,
+  and the migration `expose_default_addresses` fails later. The debug output of the
+  error has `UnsupportedViewingKeyItem`. The migrations before it stay committed,
+  so the database is partly upgraded. Restore the backup, even if the earlier
+  version of the application still opens the file: the schema is no longer the one
+  that version expects.
+
+Remove such an account with the earlier version before the upgrade.
 
 ## Staying on 5.2
 

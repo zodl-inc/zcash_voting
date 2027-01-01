@@ -111,8 +111,11 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
     account with one. A Revision 0 key with such an item is still refused. A
     wallet database that already stores a key with such an item, which
     `zcash_client_sqlite 0.24.0` imports, no longer opens:
-    `init_wallet_db` fails for the whole database and leaves it unchanged. Remove
-    the account with the earlier version before the upgrade;
+    `init_wallet_db` fails for the whole database. It leaves the database
+    unchanged when the key is stored as Revision 0. When the key is stored as
+    Revision 2, for example with an expiry height, the migrations before the
+    failing one stay committed, so restore the backup. Remove the account with
+    the earlier version before the upgrade;
   - the wallet APIs of `zcash_client_backend` that name a transparent receiver
     take or return `zcash_keys::address::TransparentReceiver` instead of
     `TransparentAddress`, and `zcash_client_sqlite` now stores an output paying
