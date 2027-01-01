@@ -3131,7 +3131,7 @@ pub fn store_pir_cache_proof(
     wallet_id: &str,
     network: Network,
     nullifier: &[u8],
-    proof: &pir_client::ImtProofData,
+    proof: &crate::pir::ImtProofData,
 ) -> Result<(), VotingError> {
     let root = field_to_bytes(proof.root);
     let nf_bounds = fields_to_blob(proof.nf_bounds);
@@ -3171,8 +3171,8 @@ pub struct PirCacheRow {
 
 impl PirCacheRow {
     /// Decode the stored blobs into a PIR proof. Fails only on corrupt bytes.
-    pub fn decode(&self) -> Result<pir_client::ImtProofData, VotingError> {
-        Ok(pir_client::ImtProofData {
+    pub fn decode(&self) -> Result<crate::pir::ImtProofData, VotingError> {
+        Ok(crate::pir::ImtProofData {
             root: field_from_bytes(&self.root, "pir_proof_cache.root")?,
             nf_bounds: fields_from_blob::<3>(&self.nf_bounds, "pir_proof_cache.nf_bounds")?,
             leaf_pos: u32::try_from(self.leaf_pos).map_err(|_| VotingError::Internal {
@@ -3227,7 +3227,7 @@ pub fn load_pir_cache_proof(
     network: Network,
     root: &[u8],
     nullifier: &[u8],
-) -> Result<Option<pir_client::ImtProofData>, VotingError> {
+) -> Result<Option<crate::pir::ImtProofData>, VotingError> {
     match load_pir_cache_row(conn, wallet_id, network, root, nullifier)? {
         Some(row) => Ok(Some(row.decode()?)),
         None => Ok(None),

@@ -24,7 +24,18 @@ voting-crypto-deps = { version = "=0.6.1-rc.3", default-features = false }
 zcash_protocol = { version = "=8.0.0-alpha.12", package = "zakura-protocol", default-features = false }
 lrz_zcash_protocol = { version = "0.11", package = "zcash_protocol" }
 
-[profile.test.package.imt-tree]
+# These releases are not published yet. Check out voting-circuits and
+# vote-nullifier-pir beside this repository, or point the entries at pushed
+# revisions.
+[patch.crates-io]
+voting-traits = { path = "../voting-circuits/voting-traits" }
+voting-crypto-deps = { path = "../voting-circuits/voting-crypto-deps" }
+imt-tree = { path = "../vote-nullifier-pir/imt-tree" }
+pir-types = { path = "../vote-nullifier-pir/pir/types" }
+pir-client = { path = "../vote-nullifier-pir/pir/client" }
+
+# The Poseidon permutation of the tree and PIR crates is in this package.
+[profile.test.package.voting-crypto-deps]
 opt-level = 3
 
 [profile.test.package.valar-ypir]

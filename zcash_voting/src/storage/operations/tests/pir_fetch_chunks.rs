@@ -16,12 +16,12 @@ fn extra_nullifiers() -> Vec<Vec<u8>> {
 fn proofs_for(
     imt: &SpacedLeafImtProvider,
     nullifiers: &[pallas::Base],
-) -> Result<Vec<pir_client::ImtProofData>, VotingError> {
+) -> Result<Vec<crate::pir::ImtProofData>, VotingError> {
     Ok(nullifiers
         .iter()
         .map(|nullifier| {
             let proof = imt.non_membership_proof(*nullifier).unwrap();
-            pir_client::ImtProofData {
+            crate::pir::ImtProofData {
                 root: proof.root,
                 nf_bounds: proof.nf_bounds,
                 leaf_pos: proof.leaf_pos,

@@ -33,6 +33,7 @@ pub mod backend;
 pub mod chain_submission;
 pub mod config;
 pub(crate) mod confirmation;
+mod curve;
 pub mod delegate;
 pub mod delegation_capability;
 pub mod delegation_key_fingerprint;

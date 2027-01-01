@@ -35,7 +35,7 @@ use crate::types::{
 
 /// Convert an IMT proof from the PIR data crate into the circuit-crate `ImtProofData`.
 /// Both use the K=2 punctured-range format with `nf_bounds = [nf_lo, nf_mid, nf_hi]`.
-pub fn convert_pir_proof(pir: pir_client::ImtProofData) -> ImtProofData {
+pub fn convert_pir_proof(pir: crate::pir::ImtProofData) -> ImtProofData {
     ImtProofData {
         root: pir.root,
         nf_bounds: pir.nf_bounds,
@@ -49,7 +49,7 @@ fn base_hex(value: pallas::Base) -> String {
 }
 
 fn validate_pir_proof_raw(
-    proof: &pir_client::ImtProofData,
+    proof: &crate::pir::ImtProofData,
     nullifier: pallas::Base,
     expected_root: pallas::Base,
 ) -> Result<(), String> {
@@ -73,7 +73,7 @@ fn validate_pir_proof_raw(
 /// converting it to the circuit-crate type, for callers that persist the raw
 /// `pir_client` proof.
 pub(crate) fn validate_pir_proof(
-    proof: &pir_client::ImtProofData,
+    proof: &crate::pir::ImtProofData,
     nullifier: pallas::Base,
     expected_root: pallas::Base,
 ) -> Result<(), VotingError> {
@@ -82,7 +82,7 @@ pub(crate) fn validate_pir_proof(
 }
 
 pub fn validate_and_convert_pir_proof(
-    proof: pir_client::ImtProofData,
+    proof: crate::pir::ImtProofData,
     nullifier: pallas::Base,
     expected_root: pallas::Base,
 ) -> Result<ImtProofData, VotingError> {
@@ -690,8 +690,8 @@ mod tests {
         }
     }
 
-    fn raw_pir_proof(proof: ImtProofData) -> pir_client::ImtProofData {
-        pir_client::ImtProofData {
+    fn raw_pir_proof(proof: ImtProofData) -> crate::pir::ImtProofData {
+        crate::pir::ImtProofData {
             root: proof.root,
             nf_bounds: proof.nf_bounds,
             leaf_pos: proof.leaf_pos,

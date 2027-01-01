@@ -1642,7 +1642,7 @@ impl VotingDb {
         extra_nullifiers: &[Vec<u8>],
         network: Network,
         served_root: pallas::Base,
-        mut fetch: impl FnMut(&[pallas::Base]) -> Result<Vec<pir_client::ImtProofData>, VotingError>,
+        mut fetch: impl FnMut(&[pallas::Base]) -> Result<Vec<crate::pir::ImtProofData>, VotingError>,
     ) -> Result<PirCachePrecomputeResult, VotingError> {
         let targets = pir_cache_nullifier_targets(notes, extra_nullifiers)?;
         let served_root_bytes = served_root.to_repr().to_vec();
@@ -4353,7 +4353,7 @@ mod tests {
         }
 
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4376,7 +4376,7 @@ mod tests {
     #[test]
     fn test_pir_client_connect_uses_dataset_v2_one_tier_endpoints() {
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let _client = pir_client::PirClientBlocking::with_transport(
+        let _client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4393,7 +4393,7 @@ mod tests {
     #[test]
     fn test_pir_client_fetch_proof_sends_exactly_one_tier1_query() {
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let client = pir_client::PirClientBlocking::with_transport(
+        let client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4411,7 +4411,7 @@ mod tests {
     fn test_pir_client_fetch_proofs_sends_one_tier1_query_per_nullifier() {
         const K: usize = 5;
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let client = pir_client::PirClientBlocking::with_transport(
+        let client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4437,7 +4437,7 @@ mod tests {
         db.ensure_bundles(ROUND_ID, &notes).unwrap();
 
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4469,7 +4469,7 @@ mod tests {
         db.ensure_bundles(ROUND_ID, &notes).unwrap();
 
         let transport = std::sync::Arc::new(RecordingPirTransport::new());
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4499,7 +4499,7 @@ mod tests {
             .unwrap();
         db.ensure_bundles(ROUND_ID, &notes).unwrap();
 
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -4525,8 +4525,8 @@ mod tests {
 
     fn pir_proof_from_circuit(
         proof: voting_circuits::delegation::ImtProofData,
-    ) -> pir_client::ImtProofData {
-        pir_client::ImtProofData {
+    ) -> crate::pir::ImtProofData {
+        crate::pir::ImtProofData {
             root: proof.root,
             nf_bounds: proof.nf_bounds,
             leaf_pos: proof.leaf_pos,
@@ -4537,7 +4537,7 @@ mod tests {
     fn imt_pir_proof(
         imt: &voting_circuits::delegation::SpacedLeafImtProvider,
         nf: pallas::Base,
-    ) -> pir_client::ImtProofData {
+    ) -> crate::pir::ImtProofData {
         use voting_circuits::delegation::ImtProvider;
         pir_proof_from_circuit(imt.non_membership_proof(nf).unwrap())
     }
@@ -4720,7 +4720,7 @@ mod tests {
             .unwrap();
 
         let transport = std::sync::Arc::new(ConfigurableRootPirTransport::new(imt.root()));
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4758,7 +4758,7 @@ mod tests {
             .unwrap();
 
         let transport = std::sync::Arc::new(ConfigurableRootPirTransport::new(imt.root()));
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4836,7 +4836,7 @@ mod tests {
             .unwrap();
 
         let transport = std::sync::Arc::new(ConfigurableRootPirTransport::new(current_imt.root()));
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4933,7 +4933,7 @@ mod tests {
         );
 
         let transport = std::sync::Arc::new(ConfigurableRootPirTransport::new(imt.root()));
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -4971,7 +4971,7 @@ mod tests {
             .collect();
 
         let transport = std::sync::Arc::new(ConfigurableRootPirTransport::new(imt.root()));
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             transport.clone(),
@@ -5905,7 +5905,7 @@ mod tests {
         let voting_hotkey =
             VotingHotkey::from_stored_secret(&[0x43; 64], crate::types::Network::Mainnet).unwrap();
         let keys = test_delegation_keys(fvk.to_bytes().to_vec(), &voting_hotkey, [0x42; 32], 0);
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -5945,7 +5945,7 @@ mod tests {
             queries::store_witnesses(&conn, ROUND_ID, W, 0, &witnesses).unwrap();
         }
         let keys = test_round_bound_delegation_keys(Network::Testnet, [0x02; 32]);
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -5988,7 +5988,7 @@ mod tests {
         let voting_hotkey =
             VotingHotkey::from_stored_secret(&[0x43; 64], crate::types::Network::Testnet).unwrap();
         let keys = test_delegation_keys(fvk.to_bytes().to_vec(), &voting_hotkey, [0x42; 32], 0);
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),

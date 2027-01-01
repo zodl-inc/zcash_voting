@@ -36,7 +36,7 @@ fn pir_fetch_persists_under_captured_wallet() {
                 .iter()
                 .map(|nullifier| {
                     imt.non_membership_proof(*nullifier)
-                        .map(|proof| pir_client::ImtProofData {
+                        .map(|proof| crate::pir::ImtProofData {
                             root: proof.root,
                             nf_bounds: proof.nf_bounds,
                             leaf_pos: proof.leaf_pos,

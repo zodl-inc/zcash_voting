@@ -12,7 +12,7 @@ impl PirProofSource for FailingPir {
     fn circuit_root(&self) -> Base {
         Base::from(0)
     }
-    fn fetch_proofs(&self, _: &[Base]) -> anyhow::Result<Vec<pir_client::ImtProofData>> {
+    fn fetch_proofs(&self, _: &[Base]) -> anyhow::Result<Vec<crate::pir::ImtProofData>> {
         self.fetches.fetch_add(1, Ordering::SeqCst);
         anyhow::bail!("test PIR unavailable")
     }

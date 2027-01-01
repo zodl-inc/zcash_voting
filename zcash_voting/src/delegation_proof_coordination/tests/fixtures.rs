@@ -61,8 +61,8 @@ pub(super) fn db_with_persisted_proofs() -> VotingDb {
     db
 }
 
-pub(super) fn pir_client() -> pir_client::PirClientBlocking {
-    pir_client::PirClientBlocking::with_transport(
+pub(super) fn pir_client() -> crate::pir::PirClientBlocking {
+    crate::pir::PirClientBlocking::with_transport(
         "https://pir.test",
         pir_types::COMPILED_PIR_LAYOUT,
         Arc::new(StaticPirTransport),

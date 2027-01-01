@@ -855,7 +855,7 @@ mod pir_tests {
             skipped_suffix_notes: 0,
             skipped_suffix_value_zatoshi: 0,
         };
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -960,7 +960,7 @@ mod pir_tests {
 
         let db = VotingDb::open_in_memory().unwrap();
         db.set_wallet_id("test-wallet");
-        let pir_client = pir_client::PirClientBlocking::with_transport(
+        let pir_client = crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -1046,7 +1046,7 @@ mod pir_tests {
         }
     }
 
-    fn testnet_pir_client() -> pir_client::PirClientBlocking {
+    fn testnet_pir_client() -> crate::pir::PirClientBlocking {
         struct StaticPirTransport;
 
         impl pir_client::Transport for StaticPirTransport {
@@ -1106,7 +1106,7 @@ mod pir_tests {
             }
         }
 
-        pir_client::PirClientBlocking::with_transport(
+        crate::pir::PirClientBlocking::with_transport(
             "https://pir.test",
             pir_types::COMPILED_PIR_LAYOUT,
             std::sync::Arc::new(StaticPirTransport),
@@ -1251,7 +1251,7 @@ mod pir_tests {
                 let nf_bytes: [u8; 32] = note.nullifier.as_slice().try_into().unwrap();
                 let nf = Option::from(pallas::Base::from_repr(nf_bytes)).unwrap();
                 let circuit_proof = imt.non_membership_proof(nf).unwrap();
-                let proof = pir_client::ImtProofData {
+                let proof = crate::pir::ImtProofData {
                     root: circuit_proof.root,
                     nf_bounds: circuit_proof.nf_bounds,
                     leaf_pos: circuit_proof.leaf_pos,

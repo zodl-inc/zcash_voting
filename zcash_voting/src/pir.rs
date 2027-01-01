@@ -11,6 +11,7 @@ use std::{sync::mpsc, sync::Arc, thread};
 
 use crate::backend::pasta_curves::pallas::Base as Fp;
 use crate::config::{validate_and_convert_pir_layout, PirLayout};
+use crate::curve::SelectedCurve;
 use crate::http_transport::PirHttpFailure;
 use crate::types::VotingError;
 
@@ -34,9 +35,17 @@ pub fn select_pir_endpoint(
     select_pir_snapshot_endpoint(diagnostics, snapshot_height, match_index)
 }
 
-pub use pir_client::{
-    ImtProofData, PirClient, PirClientBlocking, Transport, TransportFuture, TransportResponse,
-};
+pub use pir_client::{Transport, TransportFuture, TransportResponse};
+
+/// Proof that the nullifier tree does not contain a nullifier.
+pub type ImtProofData = pir_client::ImtProofData<SelectedCurve>;
+
+/// Asynchronous client of a PIR server.
+pub type PirClient = pir_client::PirClient<SelectedCurve>;
+
+/// Blocking client of a PIR server.
+pub type PirClientBlocking = pir_client::PirClientBlocking<SelectedCurve>;
+
 pub use pir_types::PirLayout as NegotiatedPirLayout;
 
 /// Converts a wallet-config [`PirLayout`] into the PIR client's negotiated layout.

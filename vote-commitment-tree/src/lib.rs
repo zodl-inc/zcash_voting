@@ -57,7 +57,7 @@ pub const DOMAIN_VC: u64 = 1;
 /// Poseidon hash of two field elements (delegates to imt-tree for circuit consistency).
 #[inline]
 pub fn poseidon_hash(left: Fp, right: Fp) -> Fp {
-    imt_tree::poseidon_hash(left, right)
+    imt_tree::poseidon_hash::<voting_crypto_deps::Pallas>(left, right)
 }
 
 /// Poseidon hash of six field elements (`ConstantLength<6>`, width 3, rate 2).

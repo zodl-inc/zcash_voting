@@ -1607,13 +1607,11 @@ dependencies = [
 [[package]]
 name = "imt-tree"
 version = "0.9.1-rc.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77d7273145dd4ebef9a13d645ce9d5fcee696ebd2a8f5eecebbcf1cd60fa5f78"
 dependencies = [
  "anyhow",
- "hex",
+ "ff",
  "rayon",
- "voting-crypto-deps",
+ "voting-traits",
 ]
 
 [[package]]
@@ -2156,10 +2154,9 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 [[package]]
 name = "pir-client"
 version = "0.11.1-rc.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fc01584e4e68c066bd46837e1307827c82d9f5544641288a830d3b86ea23deb"
 dependencies = [
  "anyhow",
+ "ff",
  "futures",
  "hex",
  "imt-tree",
@@ -2168,19 +2165,18 @@ dependencies = [
  "serde_json",
  "tokio",
  "valar-ypir",
- "voting-crypto-deps",
+ "voting-traits",
 ]
 
 [[package]]
 name = "pir-types"
 version = "0.10.1-rc.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b42eb2ad1a59d8282c7e7b8671744a338123ae33f3c8fa6b1f18c59ec0bb3710"
 dependencies = [
  "anyhow",
+ "ff",
  "imt-tree",
  "serde",
- "voting-crypto-deps",
+ "voting-traits",
 ]
 
 [[package]]
@@ -3607,8 +3603,6 @@ dependencies = [
 [[package]]
 name = "voting-crypto-deps"
 version = "0.6.1-rc.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84850d8fde33df71bec74ed12fed77d1a54773f5a6e5c95f86bfc5072d3a20cd"
 dependencies = [
  "halo2_gadgets",
  "halo2_poseidon",
@@ -3619,6 +3613,7 @@ dependencies = [
  "pasta_curves",
  "rand 0.10.2",
  "sinsemilla",
+ "voting-traits",
  "zakura-halo2-gadgets 7.0.1-rc.3",
  "zakura-halo2-poseidon 7.0.1-rc.3",
  "zakura-halo2-proofs 7.0.1-rc.3",
@@ -3629,6 +3624,13 @@ dependencies = [
  "zcash_note_encryption",
  "zip32 0.2.1",
  "zip32 0.3.0",
+]
+
+[[package]]
+name = "voting-traits"
+version = "0.1.0"
+dependencies = [
+ "ff",
 ]
 
 [[package]]
