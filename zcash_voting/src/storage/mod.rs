@@ -1,6 +1,7 @@
 mod migrations;
 pub mod operations;
 pub mod queries;
+pub(crate) mod sql_integer;
 
 use std::{
     collections::HashMap,
@@ -434,6 +435,7 @@ impl VotingDb {
 
 #[cfg(test)]
 mod tests {
+    mod sql_integer;
     mod tree_confirmed_completion;
 
     use super::*;

@@ -3,6 +3,7 @@ use rusqlite::{named_params, Connection, OptionalExtension, TransactionBehavior}
 use super::{load_ballot_intent, load_vote_choice_for_intent_check};
 use crate::helper::url::{canonical_helper_url_list, canonicalize_helper_base_url};
 use crate::share::{ShareAttemptCapacityPolicy, ShareDeliveryState};
+use crate::storage::sql_integer::SqlU64;
 use crate::types::{ShareDelegationRecord, VotingError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -609,10 +610,10 @@ fn record_share_delegation_inner(
                         ":attempting_urls": attempting_json,
                         ":target_count": target_count,
                         ":nullifier": nullifier,
-                        ":submit_at": submit_at,
-                        ":created_at": now,
+                        ":submit_at": SqlU64(submit_at),
+                        ":created_at": SqlU64(now),
                     },
-                    |row| row.get(0),
+                    |row| row.get(0).map(|SqlU64(submit_at)| submit_at),
                 )
                 .optional()
                 .map_err(|e| VotingError::Internal {
@@ -697,7 +698,7 @@ fn record_share_delegation_inner(
                     ":proposal_id": proposal_id,
                     ":share_index": share_index,
                 },
-                |row| row.get(0),
+                |row| row.get(0).map(|SqlU64(submit_at)| submit_at),
             )
             .optional()
             .map_err(|e| VotingError::Internal {
@@ -842,8 +843,8 @@ fn load_share_delegations<P: rusqlite::Params>(
                 target_count,
                 nullifier_blob,
                 confirmed_int != 0,
-                row.get::<_, u64>(9)?,
-                row.get::<_, u64>(10)?,
+                row.get::<_, SqlU64>(9)?.0,
+                row.get::<_, SqlU64>(10)?.0,
                 persisted_round_id,
             ))
         })

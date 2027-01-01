@@ -6,6 +6,10 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Unreleased
 
+### Changed
+
+- `zcash_voting` accepts `rusqlite` 0.37 through 0.42.
+
 ## v6.0.0-rc.0 (2027-01-01)
 
 See [Upgrading from 5.5](zcash_voting/README.md#upgrading-from-55) before

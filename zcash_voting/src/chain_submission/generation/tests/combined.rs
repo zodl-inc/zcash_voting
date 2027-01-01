@@ -4,7 +4,9 @@ use super::{
     derive_vote_batch,
     tests::{persisted_delegation, recovery},
 };
-use crate::{chain_submission::*, round::VotingDb, vote::VoteBatchRecovery};
+use crate::{
+    chain_submission::*, round::VotingDb, storage::sql_integer::SqlU64, vote::VoteBatchRecovery,
+};
 
 const ROUND: &str = "1111111111111111111111111111111111111111111111111111111111111111";
 const HASH: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -584,7 +586,7 @@ fn combined_batch_builds_real_proofs_and_binds_the_initial_delegation_van() {
     db.conn()
         .execute(
             "UPDATE bundles SET total_note_value=?1",
-            [crate::governance::BALLOT_DIVISOR * 2],
+            [SqlU64(crate::governance::BALLOT_DIVISOR * 2)],
         )
         .unwrap();
     db.conn()

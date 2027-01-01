@@ -811,6 +811,8 @@ mod tests {
     use zcash_primitives::block::BlockHash;
     use zcash_protocol::consensus::{NetworkUpgrade, Parameters};
 
+    use crate::storage::sql_integer::SqlU64;
+
     // Synthetic snapshots that only exercise note selection predate hybrid scanning.
     #[derive(Clone, Copy)]
     pub(crate) struct FixtureParams(pub(crate) Network);
@@ -1413,11 +1415,11 @@ mod tests {
                 i64::from(note_tag),
                 account_ref,
                 note.recipient().diversifier().as_array(),
-                value_zatoshi,
+                SqlU64(value_zatoshi),
                 note.rho().to_bytes(),
                 note.rseed().as_bytes(),
                 nullifier.to_bytes(),
-                commitment_tree_position,
+                SqlU64(commitment_tree_position),
                 note_version_code(note_version),
             ],
         )

@@ -213,7 +213,7 @@ fn rejection_times(db: &VotingDb) -> (u64, u64) {
         .query_row(
             "SELECT first_rejected_at, last_rejected_at FROM combined_cast_rejections",
             [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get::<_, SqlU64>(0)?.0, row.get::<_, SqlU64>(1)?.0)),
         )
         .unwrap()
 }

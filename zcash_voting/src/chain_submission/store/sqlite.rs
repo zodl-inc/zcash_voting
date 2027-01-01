@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use rusqlite::{named_params, OptionalExtension, Transaction, TransactionBehavior};
 
-use crate::storage::VotingDb;
+use crate::storage::{sql_integer::SqlU64, VotingDb};
 
 use super::{
     abandoned_diagnostic, ensure_generation, map_generation_error, preserve_loaded_state,
@@ -258,7 +258,7 @@ fn insert_fresh(
             ":bundle": identity.bundle_index(), ":kind": kind,
             ":proposal": proposal, ":batch": batch,
             ":digest": record.generation_digest().as_bytes(),
-            ":attempts": record.committed_post_reservations(), ":created": record.created_at(),
+            ":attempts": SqlU64(record.committed_post_reservations()), ":created": SqlU64(record.created_at()),
         },
     )
     .map_err(storage_error)?;
@@ -286,7 +286,7 @@ fn insert_imported_delegation(
             ":bundle": identity.bundle_index(),
             ":digest": record.generation_digest().as_bytes(),
             ":candidate": candidate_transaction_hash.as_bytes(),
-            ":created": record.created_at(),
+            ":created": SqlU64(record.created_at()),
         },
     )
     .map_err(storage_error)?;
@@ -349,11 +349,11 @@ fn persist_mutable(
           WHERE identity_key=:key",
         named_params! {
             ":state": state, ":candidate": candidate.map(|v| v.as_bytes().to_vec()),
-            ":attempts": record.committed_post_reservations(), ":tracking": record.tracking_started_at(),
+            ":attempts": SqlU64(record.committed_post_reservations()), ":tracking": record.tracking_started_at().map(SqlU64),
             ":diagnostic_kind": diagnostic.map(|v| v.kind().as_str()),
             ":diagnostic": diagnostic.map(ChainSubmissionDiagnostic::message),
             ":source": source, ":confirmed_hash": confirmed_hash.map(|v| v.as_bytes().to_vec()),
-            ":final_van": final_van, ":positions": positions, ":updated": record.updated_at(),
+            ":final_van": final_van.map(SqlU64), ":positions": positions, ":updated": SqlU64(record.updated_at()),
             ":key": submission_identity_key(record.identity()),
         },
     ).map_err(storage_error)?;
