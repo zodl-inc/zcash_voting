@@ -30,14 +30,19 @@ const LIGHTWALLETD_RETRY_ATTEMPTS: u32 = 3;
 /// connection, a test double — should build its own [`CompactTxStreamerClient`]
 /// and pass it to [`anchor_tree_state_with_retry_on`], [`get_latest_block`], or
 /// [`get_tree_state`] instead of calling this function.
+///
+/// TLS uses the Rustls `CryptoProvider` that the app has installed as the
+/// process default, and `ring` when there is none. Tonic chooses it that way
+/// with its `tls-ring` feature, without installing a process default.
+///
+/// # Panics
+///
+/// Tonic panics for an `https` URL when Rustls cannot build a client
+/// configuration from the app's provider, for example because it has no cipher
+/// suite.
 pub async fn open_channel(
     lightwalletd_url: &str,
 ) -> Result<CompactTxStreamerClient<Channel>, VotingError> {
-    static RUSTLS_INIT: std::sync::Once = std::sync::Once::new();
-    RUSTLS_INIT.call_once(|| {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    });
-
     let endpoint = Endpoint::from_shared(lightwalletd_url.to_string())
         .map_err(|e| VotingError::InvalidInput {
             message: format!("invalid lightwalletd URL: {e}"),

@@ -115,15 +115,33 @@ See the [migration walkthrough](docs/migrating-to-v5.md#replace-the-host-workflo
 
 The LRZ backend uses one Ironwood dependency stack:
 
-- **`orchard 0.15`** from [zcash/orchard](https://github.com/zcash/orchard),
+- **`orchard 0.17`** from [zcash/orchard](https://github.com/zcash/orchard),
   with `unstable-voting-circuits` enabled for the governance proof paths.
-- **`pczt 0.9.3`, `zcash_client_backend 0.24.0`,
-  `zcash_client_sqlite 0.22.0`, `zcash_keys 0.16.1`,
-  `zcash_primitives 0.30.1`, and `zcash_protocol 0.10.5`** from published
-  librustzcash releases.
-- **`voting-circuits 0.12.1`** from
-  [valargroup/voting-circuits](https://github.com/valargroup/voting-circuits)
+- **`pczt 0.12.0-pre.0`, `zcash_client_backend 0.27.0-pre.0`,
+  `zcash_client_sqlite 0.25.0-pre.0`, `zcash_keys 0.19.0-pre.0`,
+  `zcash_primitives 0.33.0-pre.0`, and `zcash_protocol 0.13.0-pre.0`** from
+  crates.io, each required exactly, because pre-releases promise no compatibility
+  with each other. A wallet that names one of these crates itself requires the
+  same pre-release. librustzcash can still change the wallet database migrations
+  before its final releases, so open only throwaway wallets with this backend.
+- **`voting-circuits 0.14.0`** from
+  [zodl-inc/voting-circuits](https://github.com/zodl-inc/voting-circuits)
   for the delegation and vote proof circuits.
+
+Both backends use `rusqlite 0.42`. A dependency graph links one SQLite, so a
+wallet that uses `rusqlite` itself has to use that version.
+
+The `[patch.crates-io]` section of the root `Cargo.toml` has three entries with the
+commits of `voting-circuits`, `voting-crypto-deps` and `zakura-wallet-lib`. Cargo
+does not apply a dependency's patches, so a wallet copies the three entries to its
+own workspace root, with either backend or both. A wallet that names a crate of
+zakura-wallet-libraries itself, for example `zakura-client-backend`,
+`zakura-client-sqlite` or `zakura-pczt`, adds an entry for it with the commit of
+`zakura-wallet-lib`.
+[Patch entries to copy](docs/migrating-to-5.3.md#patch-entries-to-copy) lists
+them. A wallet with its own network type on `lrz` also implements
+`zip315::Parameters` for it, as
+`zcash_voting::backend::WalletParameters` requires.
 
 `vote-commitment-tree` and `vote-commitment-tree-client` default to Zakura and
 select their proving stack through mutually exclusive `zakura`/`lrz` features;
@@ -131,7 +149,7 @@ build with `--no-default-features --features lrz` for the LRZ VCT backend.
 
 The published `zcash_voting` crate defaults to Zakura and exposes LRZ through
 the mutually exclusive `lrz` feature. Wallet-family selection is consolidated
-in published `zakura-wallet-lib 0.1.0-rc5`, whose complete `zakura` and `lrz`
+in `zakura-wallet-lib 0.1.0-rc9.6`, whose complete `zakura` and `lrz`
 modes never weak-reference both backend families. Gemini selects
 `zcash_voting` with `default-features = false, features = ["lrz"]`; Vizor uses
 the defaults. External-consumer regression tests verify that Gemini's Cargo

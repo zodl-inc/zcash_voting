@@ -6,8 +6,8 @@ publish = false
 
 [features]
 default = ["zakura"]
-lrz = ["zcash_voting/lrz", "voting-crypto-deps/lrz", "dep:lrz_zcash_protocol"]
-zakura = ["zcash_voting/zakura", "voting-crypto-deps/default", "dep:zcash_protocol"]
+lrz = ["zcash_voting/lrz", "voting-crypto-deps/lrz"]
+zakura = ["zcash_voting/zakura", "voting-crypto-deps/default"]
 
 [dependencies]
 zeroize = "1"
@@ -19,10 +19,8 @@ http-body-util = "0.1"
 hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "http2", "ring", "webpki-roots"] }
 hyper-util = { version = "0.1", features = ["client-legacy", "http1", "http2", "tokio"] }
 rand = "0.8"
-rusqlite = "0.37"
+rusqlite = "0.42"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 voting-crypto-deps = { workspace = true }
-zcash_protocol = { workspace = true, optional = true }
-lrz_zcash_protocol = { workspace = true, optional = true }
 zcash_voting = { path = "../zcash_voting", default-features = false }

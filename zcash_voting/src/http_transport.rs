@@ -7,7 +7,7 @@ use std::{
     pin::Pin,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, OnceLock,
+        Arc,
     },
     time::Duration,
 };
@@ -24,6 +24,7 @@ use hyper_util::{
     },
     rt::TokioExecutor,
 };
+use rustls::crypto::CryptoProvider;
 
 use crate::chain_submission::{
     ChainHttpRequest, ChainHttpResponse, ChainPostDispatch, ChainTransport, ChainTransportError,
@@ -544,7 +545,10 @@ fn connect_timeout_error() -> Box<dyn std::error::Error + Send + Sync> {
 /// uses the connector exactly as given and so bounds nothing itself; a route
 /// built that way is bounded by the whole-request deadline alone.
 pub struct DirectRoute {
-    client: Box<dyn HyperRequestClient>,
+    /// The pooled client, or why no TLS configuration could be built from the
+    /// provider the app installed. The constructors cannot return that error,
+    /// so every request reports it as a failure before dispatch.
+    client: std::result::Result<Box<dyn HyperRequestClient>, rustls::Error>,
     /// Whether this route's connector stack includes
     /// [`ConnectDeadlineConnector`], and so actually bounds connection setup
     /// by [`RouteRequest::connect_timeout`]. Only a route that does may have
@@ -566,7 +570,13 @@ impl DirectRoute {
     ///
     /// This preserves WebPKI roots, HTTP/1 and HTTP/2 support, and cleartext
     /// HTTP compatibility while letting the host control how sockets are
-    /// opened. Connection setup, TLS included, runs under the request
+    /// opened. TLS uses the Rustls `CryptoProvider` that the app has installed
+    /// as the process default by the time of this call, and `ring` when there
+    /// is none. This never installs a process default. When the app's provider
+    /// cannot serve a TLS client, for example because it has no cipher suite,
+    /// every request fails before dispatch.
+    ///
+    /// Connection setup, TLS included, runs under the request
     /// deadline so a stall there is a connect failure. Hyper pools
     /// connections: a host whose route can change must close or invalidate
     /// already-open I/O when the old route is no longer permitted, or route
@@ -583,20 +593,27 @@ impl DirectRoute {
         C::Future: Send + 'static,
         C::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     {
-        ensure_rustls_provider();
-        let https = hyper_rustls::HttpsConnectorBuilder::new()
-            .with_webpki_roots()
-            .https_or_http()
-            .enable_http1()
-            .enable_http2()
-            .wrap_connector(connector);
-        Self::from_connector(
-            ConnectDeadlineConnector {
-                inner: https,
-                readiness_timer: None,
+        match hyper_rustls::HttpsConnectorBuilder::new()
+            .with_provider_and_webpki_roots(tls_crypto_provider())
+        {
+            Ok(tls) => Self::from_connector(
+                ConnectDeadlineConnector {
+                    inner: tls
+                        .https_or_http()
+                        .enable_http1()
+                        .enable_http2()
+                        .wrap_connector(connector),
+                    readiness_timer: None,
+                },
+                true,
+            ),
+            Err(error) => Self {
+                client: Err(error),
+                // No connector, so no connection setup that a deadline bounds:
+                // each failure of this route is a definite answer.
+                enforces_connect_timeout: false,
             },
-            true,
-        )
+        }
     }
 
     /// Uses a fully configured Hyper connector without adding TLS.
@@ -628,7 +645,7 @@ impl DirectRoute {
     {
         let client = Client::builder(TokioExecutor::new()).build(connector);
         Self {
-            client: Box::new(client),
+            client: Ok(Box::new(client)),
             enforces_connect_timeout,
         }
     }
@@ -647,6 +664,9 @@ impl RouteHttp for DirectRoute {
         on_dispatch: &'a (dyn Fn() + Send + Sync),
     ) -> RouteFuture<'a> {
         Box::pin(async move {
+            let client = self.client.as_ref().map_err(|error| {
+                RouteError::before_dispatch(format!("configure TLS for HTTP requests: {error}"))
+            })?;
             let mut builder = Request::builder().method(request.method).uri(request.url);
             for (name, value) in request.headers {
                 builder = builder.header(name, value);
@@ -683,7 +703,7 @@ impl RouteHttp for DirectRoute {
                     on_dispatch();
                     let observations = observations::scope();
                     let headers_stage = observations.stage("helper.http.response_headers");
-                    let response = self.client.request(hyper_request).await;
+                    let response = client.request(hyper_request).await;
                     headers_stage.finish(
                         if response.is_ok() {
                             crate::ObservationOutcome::Succeeded
@@ -1211,11 +1231,15 @@ impl<R: RouteHttp> HyperTransport<R> {
     }
 }
 
-fn ensure_rustls_provider() {
-    static RUSTLS_PROVIDER: OnceLock<()> = OnceLock::new();
-    RUSTLS_PROVIDER.get_or_init(|| {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-    });
+/// Returns the crypto provider for this crate's own TLS connections: the one
+/// the app installed as the process default, or `ring` when there is none.
+///
+/// It installs nothing. The process default belongs to the app, whose other
+/// connections would otherwise be limited to what `ring` offers.
+fn tls_crypto_provider() -> Arc<CryptoProvider> {
+    CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(rustls::crypto::ring::default_provider()))
 }
 
 impl Default for HyperTransport<DirectRoute> {
