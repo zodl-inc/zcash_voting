@@ -9,9 +9,12 @@ and this workspace adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 ### Changed
 
 - `zcash_voting` accepts `rusqlite` 0.37 through 0.42.
-- **Breaking:** The types and functions of `vote-commitment-tree` are generic
-  over `voting_traits::VotingCurve`. `SyncError` also takes the field of the
-  roots.
+- **Breaking:** In `vote-commitment-tree`, these items are generic over
+  `voting_traits::VotingCurve`: `MerkleHashVote`, `Anchor`, `MerklePath`,
+  `TreeClient`, `TreeServer`, `MemoryTreeServer`, `SyncableServer`,
+  `KvShardStore`, `TreeSyncApi`, `BlockCommitments`, `BlockCommitmentsPage`,
+  `TreeState`, `poseidon_hash`, `poseidon_hash_6`, `read_shard_vote` and
+  `write_shard_vote`. `SyncError` also takes the field of the roots.
 - **Breaking:** `vote_commitment_tree_client::http_sync_api::HttpTreeSyncApi` is
   generic over `voting_traits::VotingCurve`.
 - **Breaking:** `vote_commitment_tree::Anchor::from_fp` replaces

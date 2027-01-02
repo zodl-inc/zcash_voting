@@ -153,7 +153,7 @@ run_pir_smoke() {
 log "building/exporting PIR tiers"
 (
   cd "${PIR_REPO}"
-  cargo run --release -p pir-export --features cli -- \
+  cargo run --release -p pir-export --features cli,nf-ingest/zakura -- \
     --nullifiers "${NULLIFIERS_BIN}" \
     --output-dir "${PIR_DATA_DIR}" \
     --checkpoint "${PIR_DATA_DIR}/nullifiers.checkpoint"

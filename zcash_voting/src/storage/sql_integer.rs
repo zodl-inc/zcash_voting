@@ -11,8 +11,8 @@ use rusqlite::{
 /// fails with [`Error::ToSqlConversionFailure`]. Reading a negative column
 /// fails with [`Error::IntegralValueOutOfRange`].
 ///
-/// The storage code uses this type because `rusqlite` converts a bare `u64`
-/// by default only in version 0.37.
+/// The storage code uses this type because `rusqlite` 0.38 and later convert a
+/// bare `u64` only with the feature `fallible_uint`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SqlU64(pub(crate) u64);
 
